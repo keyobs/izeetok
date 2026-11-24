@@ -1,4 +1,12 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
-  "installCommand": "echo \"//npm.pkg.github.com/:_authToken=$NODE_AUTH_TOKEN\" >> .npmrc && pnpm install --frozen-lockfile"
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "installCommand": "echo \"//npm.pkg.github.com/:_authToken=$NODE_AUTH_TOKEN\" >> .npmrc && pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm build",
+  "outputDirectory": "apps/web/dist",
+  "framework": "vite"
 }

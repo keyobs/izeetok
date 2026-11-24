@@ -37,3 +37,6 @@ blob-report
 
 # Vercel CLI local link artifacts
 .vercel
+
+# Turborepo task cache
+.turbo
