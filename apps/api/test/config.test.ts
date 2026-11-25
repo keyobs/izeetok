@@ -15,6 +15,8 @@ test('local defaults and explicit origins are parsed', () => {
 
 test('production has no implicit trusted web origin', () => {
   assert.deepEqual(readConfig({ ...env, NODE_ENV: 'production' }).corsOrigins, []);
+  assert.equal(readConfig({ ...env, NODE_ENV: 'production' }).accessCookieName, '__Host-access_token');
+  assert.equal(readConfig(env).accessCookieName, 'access_token');
 });
 
 test('invalid configuration is rejected without disclosing a connection URL', () => {

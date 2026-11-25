@@ -7,6 +7,7 @@
     "node": "26.x"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
     "@izeetok/database": "workspace:*",
     "dotenv": "^18.0.10",
@@ -20,7 +21,8 @@
     "lint": "oxlint --config ../../.oxlintrc.json src test",
     "lint:fix": "oxlint --config ../../.oxlintrc.json --fix src test",
     "test": "tsx --test --watch test/*.test.ts",
-    "test:run": "tsx --test test/*.test.ts"
+    "test:run": "tsx --test test/*.test.ts",
+    "test:integration": "tsx --test test/integration/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

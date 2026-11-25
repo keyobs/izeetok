@@ -3,6 +3,8 @@ import { createDatabase } from '@izeetok/database';
 import { buildApp } from './app.js';
 import { readConfig } from './config.js';
 import { createDrawRepository } from './draws/drawRepository.js';
+import { createUserRepository } from './users/userRepository.js';
+import { createSessionRepository } from './auth/sessionRepository.js';
 
 const config = readConfig(process.env);
 const database = createDatabase(config.databaseUrl);
@@ -12,6 +14,11 @@ const app = buildApp({
   closeDatabase: () => database.$disconnect(),
   corsOrigins: config.corsOrigins,
   logger: true,
+  userManagement: {
+    users: createUserRepository(database),
+    sessions: createSessionRepository(database),
+    accessCookieName: config.accessCookieName,
+  },
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

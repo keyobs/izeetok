@@ -79,10 +79,40 @@ trusted origin until configured. Set `HOST=0.0.0.0` when hosting in a container.
 | `GET /draws` | Newest first; `limit` (1–100, default 50), `offset`, inclusive `from`/`to` dates |
 | `GET /draws/latest` | Latest official draw, or 404 if history is empty |
 | `GET /draws/:id` | Draw by official ID, or 404 |
+| `POST /users` | Admin: create a user profile (201) |
+| `GET /users` | Admin: paginated user list (`limit`, `offset`) |
+| `GET /users/:id` | Admin: read a user profile |
+| `PATCH /users/:id` | Admin: update email and/or name |
+| `DELETE /users/:id` | Admin: delete a user and dependent data (204) |
 
 Dates use `YYYY-MM-DD`. Draw responses contain `id`, `date`, `numbers`, `stars`,
 `source` and `jackpot` (decimal string in euros, or null). Lists return
-`{ items, limit, offset }`. No import or authentication routes exist yet.
+`{ items, limit, offset }`. No import or sign-in/refresh routes exist yet.
+
+User management requires an existing, unexpired, non-revoked `AuthSession` for a
+user whose current `isAdmin` value is true. The API reads the opaque token from
+the `access_token` cookie locally, or `__Host-access_token` in production, and
+looks up only its SHA-256 digest. There is no token issuance endpoint yet. The
+future sign-in flow must set HttpOnly cookies, with Secure in production and an
+appropriate SameSite policy.
+
+All user mutations require an `Origin` header matching an exact entry in
+`CORS_ORIGINS`; missing or untrusted origins are rejected. CORS alone is not
+authorization. User responses use `Cache-Control: no-store`, and successful
+mutations produce structured audit logs containing actor and target IDs.
+
+Only `email` and `name` are writable. Unknown properties, including `isAdmin`,
+IDs and nested Prisma relations, are rejected. New accounts are not admins.
+Emails are stored lowercase on creation/update and protected by a case-insensitive
+unique database index; conflicts return 409. Missing users return 404, invalid
+input 400, absent/invalid sessions 401 and non-admin callers 403. Creating a user
+profile does not yet create a password or link a social identity. Deleting a user
+also deletes their sessions, refresh tokens, saved grids and declared plays.
+
+The PostgreSQL integration test uses a transaction and rolls back its fixtures.
+Run migrations on a test database first, supply its URL as `TEST_DATABASE_URL`,
+then run `pnpm exec turbo run test:integration --filter=@izeetok/api`.
+Integration tests are not cached and are separate from `pnpm test:run`.
 
 For production execution after `pnpm build`:
 

@@ -1,8 +1,11 @@
 import Fastify from 'fastify';
 import type { FastifyError } from 'fastify';
 import cors from '@fastify/cors';
+import cookie from '@fastify/cookie';
 import type { DrawRepository } from './draws/drawRepository.js';
 import { registerDrawRoutes } from './draws/routes.js';
+import { registerUserRoutes } from './users/routes.js';
+import type { UserManagement } from './users/routes.js';
 
 interface AppOptions {
   draws: DrawRepository;
@@ -10,6 +13,7 @@ interface AppOptions {
   closeDatabase?: () => Promise<void>;
   corsOrigins: string[];
   logger?: boolean;
+  userManagement?: UserManagement;
 }
 
 export const buildApp = (options: AppOptions) => {
@@ -21,7 +25,8 @@ export const buildApp = (options: AppOptions) => {
     } : false,
   });
 
-  app.register(cors, { origin: options.corsOrigins, credentials: true, methods: ['GET', 'OPTIONS'] });
+  app.register(cors, { origin: options.corsOrigins, credentials: true, methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'] });
+  app.register(cookie);
   app.setErrorHandler<FastifyError>((error, request, reply) => {
     if (error.validation) return reply.code(400).send({ error: 'Invalid request' });
     if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) {
@@ -43,5 +48,6 @@ export const buildApp = (options: AppOptions) => {
   });
   if (options.closeDatabase) app.addHook('onClose', options.closeDatabase);
   registerDrawRoutes(app, options.draws);
+  if (options.userManagement) registerUserRoutes(app, options.userManagement, options.corsOrigins);
   return app;
 };

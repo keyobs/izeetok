@@ -23,5 +23,6 @@ export const readConfig = (env: NodeJS.ProcessEnv) => {
       throw new Error('CORS_ORIGINS must contain exact HTTP origins');
     }
   }
-  return { databaseUrl, port, host: env.HOST ?? '127.0.0.1', corsOrigins };
+  const accessCookieName = env.NODE_ENV === 'production' ? '__Host-access_token' : 'access_token';
+  return { databaseUrl, port, host: env.HOST ?? '127.0.0.1', corsOrigins, accessCookieName };
 };
