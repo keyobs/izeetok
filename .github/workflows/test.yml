@@ -25,7 +25,7 @@ jobs:
       - name: Setup pnpm + Node.js
         uses: pnpm/setup@v2
         with:
-          runtime: node@24
+          runtime: node@26
           install: false
 
       - name: Configure private registry auth

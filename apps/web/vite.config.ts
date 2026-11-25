@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    // Let jsdom provide browser storage instead of Node 26's server-side API.
+    execArgv: ['--no-webstorage'],
     setupFiles: ['./src/testing/testSetup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
   },
