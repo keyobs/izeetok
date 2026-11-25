@@ -1,0 +1,16 @@
+// Retain consumed tokens until the session expires, to enable reuse detection.
+// The API must consume and replace tokens atomically, and revoke the session on reuse.
+model RefreshToken {
+  id        String      @id @default(uuid()) @db.Uuid
+  sessionId String      @db.Uuid
+  session   AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  // SHA-256 hex digest of a high-entropy opaque token, not a password hash.
+  tokenHash String      @unique @db.Char(64)
+  expiresAt DateTime    @db.Timestamptz(3)
+  usedAt    DateTime?   @db.Timestamptz(3)
+  revokedAt DateTime?   @db.Timestamptz(3)
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([sessionId])
+  @@index([expiresAt])
+}

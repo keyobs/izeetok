@@ -18,7 +18,8 @@
     },
     "check": {
       "dependsOn": [
-        "^check"
+        "^check",
+        "^build"
       ]
     },
     "lint": {
@@ -33,11 +34,24 @@
     },
     "dev": {
       "persistent": true,
-      "cache": false
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "PORT",
+        "HOST",
+        "CORS_ORIGINS",
+        "NODE_ENV"
+      ]
     },
     "test": {
       "persistent": true,
-      "cache": false
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ]
     },
     "lint:fix": {
       "cache": false
@@ -47,6 +61,39 @@
         "^build"
       ],
       "cache": false
+    },
+    "db:migrate": {
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL"
+      ]
+    },
+    "db:deploy": {
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL"
+      ]
+    },
+    "db:studio": {
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL"
+      ],
+      "persistent": true
+    },
+    "@izeetok/database#build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**",
+        "generated/prisma/**"
+      ]
+    },
+    "@izeetok/database#check": {
+      "dependsOn": [
+        "build"
+      ]
     }
   }
 }

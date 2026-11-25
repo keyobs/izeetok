@@ -1,0 +1,19 @@
+// A participation declared by the user, not a payment confirmation from FDJ.
+model GridPlay {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String     @db.Uuid
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Keep the declaration and its owner when the saved grid is deleted.
+  gridId     String?    @db.Uuid
+  grid       SavedGrid? @relation(fields: [gridId], references: [id], onDelete: SetNull)
+  // The result may not exist yet when the participation is declared.
+  drawDate   DateTime   @db.Date
+  // Snapshot, independent of later changes to the saved grid.
+  // Sorted, distinct values; SQL CHECK constraints enforce counts and ranges.
+  numbers    Int[]
+  stars      Int[]
+  declaredAt DateTime   @default(now())
+
+  @@index([userId, drawDate])
+  @@index([gridId, drawDate])
+}

@@ -1,4 +1,4 @@
-# EuroMillions Geometry Lab
+# EuroMillions Lab
 
 Why predict when you could analyze?
 
@@ -16,20 +16,28 @@ react-router, TanStack Query, Zod
 recharts, three.js/@react-three  
 pnpm workspaces + Turborepo.
 
-No backend — CSV dataset committed to the repo, user state in localStorage.
+React frontend, Fastify API and PostgreSQL accessed through Prisma.
+The frontend currently still uses the committed CSV dataset and localStorage;
+the new API provides read-only draw endpoints independently.
 
 ## Getting started
 
 ```
+nvm use
 pnpm install
+docker compose up -d --wait
+pnpm --filter @izeetok/database db:deploy
 pnpm dev
 ```
+
+Node.js 26 is required (`.nvmrc` and package `engines`). Run `nvm install` first
+if that version is not installed locally.
 
 ## Commands
 
 | Command | Role |
 |---|---|
-| `pnpm dev` | Dev server |
+| `pnpm dev` | Frontend and API development servers |
 | `pnpm build` | Production build |
 | `pnpm check` | Type-check (`tsc -b`) |
 | `pnpm lint` / `pnpm lint:fix` | Lint (oxlint) |
@@ -43,7 +51,48 @@ watch mode, lint fixes and E2E tests are not cached.
 
 To target the frontend directly, use `pnpm --filter @izeetok/web <command>`.
 For browser setup: `pnpm --filter @izeetok/web exec playwright install chrome`.
-Keep local `.env` files at the repository root; Vite loads them from there.
+Keep frontend `.env` files at the repository root; Vite loads them from there.
+
+## Backend
+
+PostgreSQL runs locally on port `5733` (container port `5432`).
+For a fresh checkout, copy `apps/api/.env.example` to `packages/database/.env`
+before applying migrations. Prisma reads `packages/database/.env`; locally,
+the API also uses that file as a fallback after `apps/api/.env`. Existing process
+variables take priority. Production reads process variables only.
+
+`pnpm dev` builds the shared database package, then starts the web app on Vite's
+default port and the API on `http://127.0.0.1:3001`. To start only the backend:
+
+```sh
+pnpm exec turbo run dev --filter=@izeetok/api
+```
+
+The API accepts `DATABASE_URL`, `PORT`, `HOST` and `CORS_ORIGINS` (comma-separated
+exact origins). Local CORS defaults to `http://localhost:5173`; production has no
+trusted origin until configured. Set `HOST=0.0.0.0` when hosting in a container.
+
+| Route | Behavior |
+|---|---|
+| `GET /health` | Process liveness |
+| `GET /health/ready` | PostgreSQL connectivity; returns 503 if unavailable |
+| `GET /draws` | Newest first; `limit` (1–100, default 50), `offset`, inclusive `from`/`to` dates |
+| `GET /draws/latest` | Latest official draw, or 404 if history is empty |
+| `GET /draws/:id` | Draw by official ID, or 404 |
+
+Dates use `YYYY-MM-DD`. Draw responses contain `id`, `date`, `numbers`, `stars`,
+`source` and `jackpot` (decimal string in euros, or null). Lists return
+`{ items, limit, offset }`. No import or authentication routes exist yet.
+
+For production execution after `pnpm build`:
+
+```sh
+NODE_ENV=production pnpm --filter @izeetok/api start
+```
+
+Supply `DATABASE_URL` through the deployment environment. Apply production
+migrations explicitly with `pnpm --filter @izeetok/database db:deploy` before
+starting the new version; builds never migrate a database.
 
 ## Deployment
 
@@ -62,6 +111,8 @@ The repository is a pnpm workspace orchestrated by Turborepo:
 
 ```
 apps/web/             React SPA, Vite, unit tests and E2E tests
+apps/api/             Fastify server, draw routes and HTTP tests
+packages/database/    Prisma models, migrations and shared database client
 scripts/              Repository tooling and deployment manifest generation
 package.json          Shared tooling and workspace commands
 pnpm-workspace.yaml   apps/* and packages/* workspace discovery
@@ -69,7 +120,7 @@ turbo.json            Task dependencies, cache outputs and environment inputs
 ```
 
 Future applications belong in `apps/*` and shared packages in `packages/*`, each
-with its own `package.json`. The frontend is currently the only application.
+with its own `package.json`.
 
 The mathematical domain stays pure TypeScript, decoupled from React:
 

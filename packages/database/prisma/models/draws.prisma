@@ -1,0 +1,12 @@
+model Draw {
+  // Official FDJ identifier, reused as the import's idempotency key.
+  id         String   @id
+  date       DateTime @unique @db.Date
+  // Sorted, distinct values; SQL CHECK constraints enforce counts and ranges.
+  numbers    Int[]
+  stars      Int[]
+  jackpot    Decimal? @db.Decimal(14, 2)
+  source     String   @default("fdj-csv")
+  importedAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
