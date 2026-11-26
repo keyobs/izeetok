@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { test, type TestContext } from 'node:test';
+import { buildApp } from '../src/app.js';
+import type { Authentication, SessionTokens } from '../src/auth/authentication.js';
+import { hashPassword, verifyPassword } from '../src/auth/password.js';
+import { EmailAlreadyExistsError } from '../src/users/userRepository.js';
+
+const origin = 'http://localhost:5173';
+const input = { email: 'alice@example.test', password: 'A long passphrase for Alice', name: 'Alice' };
+const user = { id: '33333333-3333-4333-8333-333333333333', email: input.email, name: 'Alice', isAdmin: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+const tokens: SessionTokens = {
+  accessToken: randomBytes(32).toString('base64url'), refreshToken: randomBytes(32).toString('base64url'),
+  accessExpiresAt: new Date(Date.now() + 900_000), refreshExpiresAt: new Date(Date.now() + 86_400_000),
+};
+const setup = (t: TestContext, overrides: Partial<Authentication> = {}, production = false) => {
+  const calls: { method: string; input: unknown }[] = [];
+  const app = buildApp({
+    draws: { list: async () => [], latest: async () => null, byId: async () => null },
+    corsOrigins: [origin], checkDatabase: async () => {},
+    authentication: {
+      register: async (value) => { calls.push({ method: 'register', input: value }); return { user, tokens }; },
+      login: async (value) => { calls.push({ method: 'login', input: value }); return { user, tokens }; },
+      refresh: async (value) => { calls.push({ method: 'refresh', input: value }); return tokens; },
+      logout: async (...value) => { calls.push({ method: 'logout', input: value }); },
+      ...overrides,
+    },
+    userManagement: {
+      accessCookieName: production ? '__Host-access_token' : 'access_token',
+      sessions: { findPrincipal: async () => null },
+      users: { create: async () => user, list: async () => [], byId: async () => user, update: async () => user, delete: async () => true },
+    },
+  });
+  t.after(() => app.close());
+  return { app, calls };
+};
+
+test('password hashing is salted, verifies correctly and rejects malformed hashes', async () => {
+  const first = await hashPassword(input.password);
+  const second = await hashPassword(input.password);
+  assert.notEqual(first, second);
+  assert.ok(!first.includes(input.password));
+  assert.equal(await verifyPassword(input.password, first), true);
+  assert.equal(await verifyPassword('A different long password', first), false);
+  assert.equal(await verifyPassword(input.password, 'scrypt-v1$invalid$hash'), false);
+  assert.equal(await verifyPassword(input.password, ''), false);
+});
+
+test('public registration issues protected cookies and returns only the public profile', async (t) => {
+  const { app, calls } = setup(t, {}, true);
+  const response = await app.inject({ method: 'POST', url: '/auth/register', headers: { origin }, payload: input });
+  assert.equal(response.statusCode, 201);
+  assert.deepEqual(response.json(), user);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.deepEqual(calls, [{ method: 'register', input }]);
+  const cookies = response.headers['set-cookie'];
+  assert.ok(Array.isArray(cookies));
+  assert.ok(cookies.some((value) => value.startsWith('__Host-access_token=')));
+  assert.ok(cookies.some((value) => value.startsWith('__Host-refresh_token=')));
+  assert.ok(cookies.every((value) => value.includes('Secure') && value.includes('HttpOnly') && value.includes('SameSite=Lax') && value.includes('Path=/') && !value.includes('Domain=')));
+});
+
+test('registration rejects weak passwords and injected privileges before calling storage', async (t) => {
+  const { app, calls } = setup(t);
+  const invalid = [
+    { ...input, password: 'too short' }, { ...input, password: 'x'.repeat(129) },
+    { ...input, isAdmin: true }, { ...input, id: user.id }, { ...input, sessions: {} },
+    { ...input, email: 'invalid' }, { ...input, name: '  ' },
+  ];
+  for (const [index, payload] of invalid.entries()) {
+    assert.equal((await app.inject({ method: 'POST', url: '/auth/register', headers: { origin }, payload, remoteAddress: `127.0.0.${index + 1}` })).statusCode, 400);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('all authentication mutations reject missing and untrusted origins', async (t) => {
+  const { app, calls } = setup(t);
+  for (const url of ['/auth/register', '/auth/login', '/auth/refresh', '/auth/logout']) {
+    for (const headers of [{}, { origin: 'https://evil.example' }]) {
+      assert.equal((await app.inject({ method: 'POST', url, headers, payload: input })).statusCode, 403);
+    }
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('duplicate registration returns 409 and invalid login returns generic 401 without cookies', async (t) => {
+  const { app } = setup(t, { register: async () => { throw new EmailAlreadyExistsError(); }, login: async () => null });
+  const duplicate = await app.inject({ method: 'POST', url: '/auth/register', headers: { origin }, payload: input });
+  assert.equal(duplicate.statusCode, 409);
+  assert.equal(duplicate.headers['set-cookie'], undefined);
+  const denied = await app.inject({ method: 'POST', url: '/auth/login', headers: { origin }, payload: { email: input.email, password: 'wrong' } });
+  assert.equal(denied.statusCode, 401);
+  assert.deepEqual(denied.json(), { error: 'Invalid credentials' });
+  assert.equal(denied.headers['set-cookie'], undefined);
+});
+
+test('refresh takes its token only from the cookie, and logout clears both cookies', async (t) => {
+  const { app, calls } = setup(t);
+  const refresh = await app.inject({ method: 'POST', url: '/auth/refresh', headers: { origin, cookie: `refresh_token=${tokens.refreshToken}` } });
+  assert.equal(refresh.statusCode, 204);
+  assert.equal(refresh.body, '');
+  assert.equal((await app.inject({ method: 'POST', url: '/auth/refresh', headers: { origin }, payload: { refreshToken: tokens.refreshToken } })).statusCode, 401);
+  const logout = await app.inject({ method: 'POST', url: '/auth/logout', headers: { origin, cookie: `access_token=${tokens.accessToken}; refresh_token=${tokens.refreshToken}` } });
+  assert.equal(logout.statusCode, 204);
+  assert.deepEqual(calls, [{ method: 'refresh', input: tokens.refreshToken }, { method: 'logout', input: [tokens.accessToken, tokens.refreshToken] }]);
+  assert.ok(Array.isArray(logout.headers['set-cookie']));
+  assert.ok(logout.headers['set-cookie'].every((value) => value.includes('=;')));
+});
+
+test('authentication attempts are rate limited before calling storage', async (t) => {
+  const { app, calls } = setup(t, { login: async () => { calls.push({ method: 'denied', input: null }); return null; } });
+  for (let attempt = 0; attempt < 10; attempt++) {
+    assert.equal((await app.inject({ method: 'POST', url: '/auth/login', headers: { origin }, payload: { email: input.email, password: 'wrong' } })).statusCode, 401);
+  }
+  const blocked = await app.inject({ method: 'POST', url: '/auth/login', headers: { origin }, payload: { email: input.email, password: 'wrong' } });
+  assert.equal(blocked.statusCode, 429);
+  assert.equal(calls.length, 10);
+  assert.ok(blocked.headers['retry-after']);
+});

@@ -5,6 +5,7 @@ import { readConfig } from './config.js';
 import { createDrawRepository } from './draws/drawRepository.js';
 import { createUserRepository } from './users/userRepository.js';
 import { createSessionRepository } from './auth/sessionRepository.js';
+import { createAuthentication } from './auth/authentication.js';
 
 const config = readConfig(process.env);
 const database = createDatabase(config.databaseUrl);
@@ -14,6 +15,7 @@ const app = buildApp({
   closeDatabase: () => database.$disconnect(),
   corsOrigins: config.corsOrigins,
   logger: true,
+  authentication: createAuthentication(database, (work) => database.$transaction(work)),
   userManagement: {
     users: createUserRepository(database),
     sessions: createSessionRepository(database),

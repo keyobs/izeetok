@@ -7,6 +7,15 @@ release-note generation.
 
 ## [Unreleased]
 
+### Added
+
+- Email/password registration and cookie sessions, with login, atomic refresh
+  rotation, reuse detection and logout.
+- Self-service profile read, name update and account deletion at `/users/me`,
+  isolated from administrative user management.
+- Password credentials stored as salted scrypt hashes in a dedicated table,
+  authentication rate limits and PostgreSQL integration coverage.
+
 ## [0.1.0] - 2026-08-14
 
 First release: grid evaluation, historical draws, geometry, backtesting lab,

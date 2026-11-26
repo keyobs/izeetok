@@ -3,6 +3,8 @@ import { requireAdmin } from '../auth/requireAdmin.js';
 import type { SessionRepository } from '../auth/sessionRepository.js';
 import { EmailAlreadyExistsError } from './userRepository.js';
 import type { CreateUserInput, UpdateUserInput, UserPage, UserRepository } from './userRepository.js';
+import { userSchema, userErrors as errors, editableUserProperties as editableProperties } from './schemas.js';
+import { disableResponseCaching, requireTrustedOrigin } from '../auth/requestGuards.js';
 
 export interface UserManagement {
   users: UserRepository;
@@ -10,24 +12,6 @@ export interface UserManagement {
   accessCookieName: string;
 }
 
-const errorSchema = { type: 'object', required: ['error'], properties: { error: { type: 'string' } } };
-const errors = { 400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema };
-const userSchema = {
-  type: 'object', additionalProperties: false,
-  required: ['id', 'email', 'name', 'isAdmin', 'createdAt', 'updatedAt'],
-  properties: {
-    id: { type: 'string', format: 'uuid' },
-    email: { type: 'string', format: 'email' },
-    name: { type: ['string', 'null'] },
-    isAdmin: { type: 'boolean' },
-    createdAt: { type: 'string', format: 'date-time' },
-    updatedAt: { type: 'string', format: 'date-time' },
-  },
-};
-const editableProperties = {
-  email: { type: 'string', format: 'email', maxLength: 254 },
-  name: { type: ['string', 'null'], minLength: 1, maxLength: 120, pattern: '\\S' },
-};
 const idParams = {
   type: 'object', additionalProperties: false, required: ['id'],
   properties: { id: { type: 'string', format: 'uuid' } },
@@ -36,18 +20,9 @@ const idParams = {
 export const registerUserRoutes = (app: FastifyInstance, options: UserManagement, trustedOrigins: string[]) => {
   app.register(async (scope) => {
     scope.decorateRequest('principal', null);
-    scope.addHook('onRequest', async (_request, reply) => {
-      reply.header('Cache-Control', 'no-store');
-    });
+    scope.addHook('onRequest', disableResponseCaching);
     scope.addHook('onRequest', requireAdmin(options.sessions, options.accessCookieName));
-    scope.addHook('onRequest', async (request, reply) => {
-      if (['POST', 'PATCH', 'DELETE'].includes(request.method)) {
-        const origin = request.headers.origin;
-        if (!origin || !trustedOrigins.includes(origin)) {
-          return reply.code(403).send({ error: 'Trusted origin required' });
-        }
-      }
-    });
+    scope.addHook('onRequest', requireTrustedOrigin(trustedOrigins));
     scope.setErrorHandler((error, _request, reply) => {
       if (error instanceof EmailAlreadyExistsError) return reply.code(409).send({ error: 'Email already exists' });
       throw error;

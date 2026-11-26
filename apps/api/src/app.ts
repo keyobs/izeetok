@@ -6,6 +6,9 @@ import type { DrawRepository } from './draws/drawRepository.js';
 import { registerDrawRoutes } from './draws/routes.js';
 import { registerUserRoutes } from './users/routes.js';
 import type { UserManagement } from './users/routes.js';
+import { registerProfileRoutes } from './users/profileRoutes.js';
+import { registerAuthRoutes } from './auth/routes.js';
+import type { Authentication } from './auth/authentication.js';
 
 interface AppOptions {
   draws: DrawRepository;
@@ -14,6 +17,7 @@ interface AppOptions {
   corsOrigins: string[];
   logger?: boolean;
   userManagement?: UserManagement;
+  authentication?: Authentication;
 }
 
 export const buildApp = (options: AppOptions) => {
@@ -48,6 +52,10 @@ export const buildApp = (options: AppOptions) => {
   });
   if (options.closeDatabase) app.addHook('onClose', options.closeDatabase);
   registerDrawRoutes(app, options.draws);
-  if (options.userManagement) registerUserRoutes(app, options.userManagement, options.corsOrigins);
+  if (options.userManagement) {
+    if (options.authentication) registerAuthRoutes(app, options.authentication, options.userManagement.accessCookieName, options.corsOrigins);
+    registerProfileRoutes(app, options.userManagement, options.corsOrigins);
+    registerUserRoutes(app, options.userManagement, options.corsOrigins);
+  }
   return app;
 };

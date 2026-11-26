@@ -25,10 +25,13 @@ export interface UserRepository {
   delete(id: string): Promise<boolean>;
 }
 
-const select = { id: true, email: true, name: true, isAdmin: true, createdAt: true, updatedAt: true } as const;
-type UserRow = Prisma.UserGetPayload<{ select: typeof select }>;
-const toDto = (user: UserRow): UserDto => ({
-  ...user,
+export const userSelect = { id: true, email: true, name: true, isAdmin: true, createdAt: true, updatedAt: true } as const;
+type UserRow = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+export const toUserDto = (user: UserRow): UserDto => ({
+  id: user.id,
+  email: user.email,
+  name: user.name,
+  isAdmin: user.isAdmin,
   createdAt: user.createdAt.toISOString(),
   updatedAt: user.updatedAt.toISOString(),
 });
@@ -42,33 +45,33 @@ export const createUserRepository = (database: Pick<Database, 'user'>): UserRepo
       const user = await database.user.create({
         // Explicit field selection also protects non-HTTP callers from mass assignment.
         data: { email: input.email.trim().toLowerCase(), name: normalizeName(input.name ?? null) },
-        select,
+        select: userSelect,
       });
-      return toDto(user);
+      return toUserDto(user);
     } catch (error) {
       if (prismaCode(error) === 'P2002') throw new EmailAlreadyExistsError();
       throw error;
     }
   },
   async list({ limit, offset }) {
-    const users = await database.user.findMany({ select, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit, skip: offset });
-    return users.map(toDto);
+    const users = await database.user.findMany({ select: userSelect, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit, skip: offset });
+    return users.map(toUserDto);
   },
   async byId(id) {
-    const user = await database.user.findUnique({ select, where: { id } });
-    return user ? toDto(user) : null;
+    const user = await database.user.findUnique({ select: userSelect, where: { id } });
+    return user ? toUserDto(user) : null;
   },
   async update(id, input) {
     try {
       const user = await database.user.update({
         where: { id },
-        select,
+        select: userSelect,
         data: {
           ...(input.email !== undefined ? { email: input.email.trim().toLowerCase() } : {}),
           ...(input.name !== undefined ? { name: normalizeName(input.name) } : {}),
         },
       });
-      return toDto(user);
+      return toUserDto(user);
     } catch (error) {
       if (prismaCode(error) === 'P2025') return null;
       if (prismaCode(error) === 'P2002') throw new EmailAlreadyExistsError();

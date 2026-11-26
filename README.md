@@ -84,32 +84,77 @@ trusted origin until configured. Set `HOST=0.0.0.0` when hosting in a container.
 | `GET /users/:id` | Admin: read a user profile |
 | `PATCH /users/:id` | Admin: update email and/or name |
 | `DELETE /users/:id` | Admin: delete a user and dependent data (204) |
+| `POST /auth/register` | Public: register with email/password and open a session (201) |
+| `POST /auth/login` | Public: sign in with email/password |
+| `POST /auth/refresh` | Rotate the session cookies using the refresh cookie (204) |
+| `POST /auth/logout` | Revoke the current session and clear both cookies (204) |
+| `GET /users/me` | Signed-in user: read their own profile |
+| `PATCH /users/me` | Signed-in user: update their own name |
+| `DELETE /users/me` | Signed-in user: delete their own account (204) |
 
 Dates use `YYYY-MM-DD`. Draw responses contain `id`, `date`, `numbers`, `stars`,
 `source` and `jackpot` (decimal string in euros, or null). Lists return
-`{ items, limit, offset }`. No import or sign-in/refresh routes exist yet.
+`{ items, limit, offset }`. No draw import route exists yet.
 
-User management requires an existing, unexpired, non-revoked `AuthSession` for a
-user whose current `isAdmin` value is true. The API reads the opaque token from
-the `access_token` cookie locally, or `__Host-access_token` in production, and
-looks up only its SHA-256 digest. There is no token issuance endpoint yet. The
-future sign-in flow must set HttpOnly cookies, with Secure in production and an
-appropriate SameSite policy.
+Administrative `/users` and `/users/:id` routes require an unexpired, non-revoked
+`AuthSession` for a user whose current `isAdmin` value is true. `/users/me` uses
+the authenticated user's ID exclusively and works for ordinary users. It does
+not accept another user's ID, email changes or privilege changes. Changing an
+authentication email needs a separate verification flow.
 
-All user mutations require an `Origin` header matching an exact entry in
+Registration accepts `{ email, password, name? }`; login accepts
+`{ email, password }`. Passwords must contain 15–128 characters on registration.
+They are stored in `PasswordCredential` as salted scrypt hashes
+(`N=32768, r=8, p=3`), separate from the public profile. Existing profiles created
+by an admin have no password credential and cannot use password login until a
+credential provisioning flow is added; registration never claims an existing
+profile. Verification emails, password recovery and Google/Apple/Microsoft
+sign-in are not implemented yet. Registration does not prove email ownership,
+so that address must not be trusted for account linking.
+
+Registration and login return only the profile, and issue opaque tokens in
+HttpOnly, SameSite=Lax cookies: `access_token` / `refresh_token` locally,
+`__Host-access_token` / `__Host-refresh_token` with Secure in production. The
+database stores only their SHA-256 digests. Access lasts 15 minutes, refresh
+tokens last up to 7 days, and the absolute session lifetime is 30 days. Refresh
+rotates both tokens atomically, retaining consumed digests for reuse detection.
+Reusing a consumed token revokes the whole session. Clients must serialize
+refresh attempts to avoid treating their own concurrent refresh as reuse.
+Logout is idempotent and revokes the session, including when access has expired.
+Browser requests must use `credentials: 'include'`.
+
+Authentication attempts are limited per IP: registration 5/hour, login
+10/minute, refresh and logout 30/minute each. The limiter uses process-local
+memory; multiple replicas need a shared store and a trusted proxy configuration
+appropriate to their hosting environment.
+
+All authentication and user mutations require an `Origin` header matching an exact entry in
 `CORS_ORIGINS`; missing or untrusted origins are rejected. CORS alone is not
 authorization. User responses use `Cache-Control: no-store`, and successful
 mutations produce structured audit logs containing actor and target IDs.
 
-Only `email` and `name` are writable. Unknown properties, including `isAdmin`,
+Admin CRUD permits `email` and `name`; self-service profile updates permit only
+`name` (string or null). Unknown properties, including `isAdmin`,
 IDs and nested Prisma relations, are rejected. New accounts are not admins.
 Emails are stored lowercase on creation/update and protected by a case-insensitive
 unique database index; conflicts return 409. Missing users return 404, invalid
 input 400, absent/invalid sessions 401 and non-admin callers 403. Creating a user
-profile does not yet create a password or link a social identity. Deleting a user
-also deletes their sessions, refresh tokens, saved grids and declared plays.
+profile through admin CRUD does not create a password or link a social identity.
+Deleting a user also deletes their password credential, sessions, refresh tokens,
+saved grids and declared plays. Self-deletion also clears both cookies.
 
-The PostgreSQL integration test uses a transaction and rolls back its fixtures.
+For example, with the API running on its default port:
+
+```sh
+curl -i -c /tmp/izeetok-cookies.txt http://localhost:3001/auth/register \
+  -H 'Origin: http://localhost:5173' -H 'Content-Type: application/json' \
+  -d '{"email":"alice@example.test","password":"A long passphrase for Alice","name":"Alice"}'
+curl -b /tmp/izeetok-cookies.txt http://localhost:3001/users/me
+```
+
+The PostgreSQL admin integration test rolls back its fixtures. Authentication
+tests commit real transactions to exercise concurrent refresh and clean up
+their uniquely named accounts afterward.
 Run migrations on a test database first, supply its URL as `TEST_DATABASE_URL`,
 then run `pnpm exec turbo run test:integration --filter=@izeetok/api`.
 Integration tests are not cached and are separate from `pnpm test:run`.
