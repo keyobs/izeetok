@@ -9,4 +9,5 @@ model User {
   grids     SavedGrid[]
   gridPlays GridPlay[]
   sessions  AuthSession[]
+  passwordCredential PasswordCredential?
 }
