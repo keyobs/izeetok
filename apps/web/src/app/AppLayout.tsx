@@ -35,7 +35,7 @@ const AppLayout = () => {
   return (
     <div className={styles.layout}>
       <nav className={styles.nav} ref={navRef}>
-        <span className={styles.brand}>Geometry Lab</span>
+        <span className={styles.brand}>EUROMILLIONS Lab</span>
         <button
           type="button"
           className={styles.navToggle}
