@@ -3,6 +3,7 @@ import type { Prisma } from '@izeetok/database';
 import { EmailAlreadyExistsError, toUserDto, userSelect } from '../users/userRepository.js';
 import type { UserDto } from '../users/userRepository.js';
 import { hashPassword, verifyPassword } from './password.js';
+import { ACCESS_LIFETIME_MS, REFRESH_LIFETIME_MS, SESSION_LIFETIME_MS } from './sessionPolicy.js';
 
 export interface Registration { email: string; password: string; name?: string | null }
 export interface Credentials { email: string; password: string }
@@ -24,12 +25,11 @@ type Store = Pick<Prisma.TransactionClient, 'user' | 'authSession' | 'refreshTok
 type Transact = <T>(work: (store: Store) => Promise<T>) => Promise<T>;
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 const emailKey = (email: string) => email.trim().toLowerCase();
-const day = 86_400_000;
 const issueTokens = (now: Date, expiresAt: Date): SessionTokens => ({
   accessToken: randomBytes(32).toString('base64url'),
   refreshToken: randomBytes(32).toString('base64url'),
-  accessExpiresAt: new Date(Math.min(now.getTime() + 15 * 60_000, expiresAt.getTime())),
-  refreshExpiresAt: new Date(Math.min(now.getTime() + 7 * day, expiresAt.getTime())),
+  accessExpiresAt: new Date(Math.min(now.getTime() + ACCESS_LIFETIME_MS, expiresAt.getTime())),
+  refreshExpiresAt: new Date(Math.min(now.getTime() + REFRESH_LIFETIME_MS, expiresAt.getTime())),
 });
 const sessionData = (tokens: SessionTokens, expiresAt: Date) => ({
   accessTokenHash: digest(tokens.accessToken), accessTokenExpiresAt: tokens.accessExpiresAt, expiresAt,
@@ -40,7 +40,7 @@ export const createAuthentication = (database: Store, transact: Transact): Authe
   async register(input) {
     const passwordHash = await hashPassword(input.password);
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + 30 * day);
+    const expiresAt = new Date(now.getTime() + SESSION_LIFETIME_MS);
     const tokens = issueTokens(now, expiresAt);
     try {
       // Nested creation is atomic: no user without their credential and initial session.
@@ -66,7 +66,7 @@ export const createAuthentication = (database: Store, transact: Transact): Authe
     const valid = await verifyPassword(input.password, user?.passwordCredential?.passwordHash ?? '');
     if (!valid || !user) return null;
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + 30 * day);
+    const expiresAt = new Date(now.getTime() + SESSION_LIFETIME_MS);
     const tokens = issueTokens(now, expiresAt);
     await database.authSession.create({ data: { userId: user.id, ...sessionData(tokens, expiresAt) } });
     return { user: toUserDto(user), tokens };
