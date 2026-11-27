@@ -88,6 +88,7 @@ trusted origin until configured. Set `HOST=0.0.0.0` when hosting in a container.
 | `POST /auth/login` | Public: sign in with email/password |
 | `POST /auth/refresh` | Rotate the session cookies using the refresh cookie (204) |
 | `POST /auth/logout` | Revoke the current session and clear both cookies (204) |
+| `GET /auth/session` | Restore the current user and read safe session expiry headers |
 | `GET /users/me` | Signed-in user: read their own profile |
 | `PATCH /users/me` | Signed-in user: update their own name |
 | `DELETE /users/me` | Signed-in user: delete their own account (204) |
@@ -115,13 +116,21 @@ so that address must not be trusted for account linking.
 Registration and login return only the profile, and issue opaque tokens in
 HttpOnly, SameSite=Lax cookies: `access_token` / `refresh_token` locally,
 `__Host-access_token` / `__Host-refresh_token` with Secure in production. The
-database stores only their SHA-256 digests. Access lasts 15 minutes, refresh
-tokens last up to 7 days, and the absolute session lifetime is 30 days. Refresh
+database stores only their SHA-256 digests. Access lasts 12 hours, refresh
+tokens last up to 5 days, and the absolute session lifetime is 30 days. Refresh
 rotates both tokens atomically, retaining consumed digests for reuse detection.
 Reusing a consumed token revokes the whole session. Clients must serialize
 refresh attempts to avoid treating their own concurrent refresh as reuse.
 Logout is idempotent and revokes the session, including when access has expired.
 Browser requests must use `credentials: 'include'`.
+
+The root `AuthProvider` exposes the user and session status through `useAuth()`
+(also available as `useAccount()`). It restores cookies on startup, renews before
+expiry and after wake, and recovers authenticated API calls on 401 with one
+shared refresh and one replay. Web Locks coordinate cookie rotations between
+tabs. Logout clears local user state and cached data immediately; a pending
+server logout is tracked separately. See [authentication strategy](docs/AUTH_STRATEGY.md)
+for the context API, request wrapper, failure handling and browser fallbacks.
 
 Authentication attempts are limited per IP: registration 5/hour, login
 10/minute, refresh and logout 30/minute each. The limiter uses process-local

@@ -9,6 +9,11 @@ release-note generation.
 
 ### Changed
 
+- Expose authentication through one application context, renew sessions on 401,
+  before expiry and after wake, coordinate tabs, and clear local state on logout.
+- Set access tokens to 12 hours and refresh tokens to 5 days, capped by the
+  existing 30-day absolute session lifetime.
+
 - Keep navigation links right-aligned before the sign-in button, hide OAuth
   options until available, and accept passwords of 8–128 characters on sign-up.
 
