@@ -22,7 +22,7 @@ export const registerAuthRoutes = (app: FastifyInstance, auth: Authentication, a
       config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
       schema: {
         body: { type: 'object', additionalProperties: false, required: ['email', 'password'], properties: {
-          ...credentialProperties, password: { type: 'string', minLength: 15, maxLength: 128 }, name: editableUserProperties.name,
+          ...credentialProperties, password: { type: 'string', minLength: 8, maxLength: 128 }, name: editableUserProperties.name,
         } },
         response: { ...errors, 201: userSchema },
       },

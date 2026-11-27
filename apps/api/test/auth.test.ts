@@ -63,7 +63,7 @@ test('public registration issues protected cookies and returns only the public p
 test('registration rejects weak passwords and injected privileges before calling storage', async (t) => {
   const { app, calls } = setup(t);
   const invalid = [
-    { ...input, password: 'too short' }, { ...input, password: 'x'.repeat(129) },
+    { ...input, password: '1234567' }, { ...input, password: 'x'.repeat(129) },
     { ...input, isAdmin: true }, { ...input, id: user.id }, { ...input, sessions: {} },
     { ...input, email: 'invalid' }, { ...input, name: '  ' },
   ];
@@ -71,6 +71,12 @@ test('registration rejects weak passwords and injected privileges before calling
     assert.equal((await app.inject({ method: 'POST', url: '/auth/register', headers: { origin }, payload, remoteAddress: `127.0.0.${index + 1}` })).statusCode, 400);
   }
   assert.equal(calls.length, 0);
+});
+
+test('registration accepts an eight-character password', async (t) => {
+  const { app } = setup(t);
+  const response = await app.inject({ method: 'POST', url: '/auth/register', headers: { origin }, payload: { ...input, password: 'Rivage42' } });
+  assert.equal(response.statusCode, 201);
 });
 
 test('all authentication mutations reject missing and untrusted origins', async (t) => {
