@@ -7,6 +7,15 @@ export default defineConfig({
   envDir: fileURLToPath(new URL('../../', import.meta.url)),
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [react()],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     // Let jsdom provide browser storage instead of Node 26's server-side API.

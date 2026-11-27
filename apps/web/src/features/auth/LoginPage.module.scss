@@ -1,0 +1,108 @@
+.page {
+  width: 100%;
+  max-width: 900px;
+  margin: var(--space-5) auto;
+}
+
+.heading {
+  text-align: center;
+  margin-bottom: var(--space-6);
+
+  h1 { margin: 0 0 var(--space-2); font-size: var(--text-xl); }
+  p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-7);
+}
+
+.panel {
+  min-width: 0;
+
+  h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
+
+  & + & { border-left: 1px solid var(--border); padding-left: var(--space-7); }
+}
+
+.intro { margin: 0 0 var(--space-5); color: var(--text-muted); font-size: var(--text-sm); }
+
+.form fieldset {
+  display: grid;
+  gap: var(--space-3);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+
+  &:disabled { opacity: 0.7; }
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+
+  label { color: var(--text); }
+  input { width: 100%; min-width: 0; min-height: 42px; }
+}
+
+.optional, .hint { font-size: var(--text-xs); color: var(--text-muted); }
+.hint { margin: 0; }
+
+.password {
+  display: flex;
+  align-items: center;
+  position: relative;
+
+  input { padding-right: 85px; }
+}
+
+.reveal {
+  position: absolute;
+  right: var(--space-1);
+  color: var(--accent-primary);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  padding: var(--space-2);
+}
+
+.submit { width: 100%; min-height: 44px; margin-top: var(--space-1); }
+.error { margin: 0; color: var(--danger); font-size: var(--text-sm); }
+
+.switcher, .mobilePrompt { display: none; }
+
+@media (max-width: 720px) {
+  .page { max-width: 410px; margin: var(--space-2) auto; }
+  .heading { margin-bottom: var(--space-5); }
+  .columns { display: block; }
+  .panel {
+    &[data-active='false'] { display: none; }
+    & + & { border: 0; padding: 0; }
+    h2, .intro { display: none; }
+    .registrationTitle { display: block; margin-bottom: var(--space-4); }
+  }
+  .switcher {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: var(--space-1);
+    gap: var(--space-1);
+    margin-bottom: var(--space-5);
+
+    button { background: transparent; color: var(--text-muted); min-height: 42px; }
+    button[aria-pressed='true'] { color: var(--bg); background: var(--accent-primary); }
+  }
+  .field input { font-size: 16px; }
+  .mobilePrompt {
+    display: block;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    margin: var(--space-4) 0 0;
+
+    button { padding: 0; background: transparent; color: var(--accent-primary); text-decoration: underline; }
+  }
+}

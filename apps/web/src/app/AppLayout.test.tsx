@@ -2,19 +2,26 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { accountQueryKey } from '../features/auth/authClient.ts';
 import EvaluatedGridProvider from '../providers/EvaluatedGridProvider.tsx';
 import AppLayout from './AppLayout.tsx';
 
 const STORAGE_KEY = 'izeetok:evaluated-grid';
 
-const renderLayout = () =>
-  render(
-    <MemoryRouter>
-      <EvaluatedGridProvider>
-        <AppLayout />
-      </EvaluatedGridProvider>
-    </MemoryRouter>,
+const renderLayout = (path = '/') => {
+  const client = new QueryClient();
+  client.setQueryData(accountQueryKey, null);
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <EvaluatedGridProvider>
+          <AppLayout />
+        </EvaluatedGridProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
+};
 
 describe('AppLayout', () => {
   afterEach(() => {
@@ -26,6 +33,7 @@ describe('AppLayout', () => {
 
     expect(screen.getByRole('link', { name: 'Évaluation' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Discovery' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/login');
   });
 
   it('toggles the mobile menu open and closed', async () => {
@@ -64,11 +72,17 @@ describe('AppLayout', () => {
     expect(screen.getByTestId('nav-toggle-button')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('renders the global grid form, available regardless of the current route', () => {
+  it('renders the global grid form on analysis pages', () => {
     renderLayout();
 
     expect(screen.getByTestId('global-grid-form-wrapper')).toBeInTheDocument();
     expect(screen.getByTestId('global-grid-submit')).toBeInTheDocument();
+  });
+
+  it('leaves the login page focused on authentication without the grid form', () => {
+    renderLayout('/login');
+    expect(screen.queryByTestId('global-grid-form-wrapper')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'EUROMILLIONS Lab' })).toHaveAttribute('href', '/');
   });
 
   it('submitting the global grid form persists it, so it is restored on the next mount', async () => {

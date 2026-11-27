@@ -7,7 +7,15 @@ release-note generation.
 
 ## [Unreleased]
 
+### Changed
+
+- Keep navigation links right-aligned before the sign-in button, hide OAuth
+  options until available, and accept passwords of 8–128 characters on sign-up.
+
 ### Added
+
+- Compact `/login` page with desktop login/registration columns, a mobile form
+  switch and cookie-based email/password authentication from the navigation.
 
 - Email/password registration and cookie sessions, with login, atomic refresh
   rotation, reuse detection and logout.

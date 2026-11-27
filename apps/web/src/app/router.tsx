@@ -6,6 +6,7 @@ import GeometryPage from '../features/geometry/GeometryPage.tsx';
 import LaboratoryPage from '../features/laboratory/LaboratoryPage.tsx';
 import DiscoveryPage from '../features/discovery/DiscoveryPage.tsx';
 import SpikePage from '../sandbox/spike/SpikePage.tsx';
+import LoginPage from '../features/auth/LoginPage.tsx';
 
 export const router = createBrowserRouter(
   [
@@ -14,6 +15,7 @@ export const router = createBrowserRouter(
       element: <AppLayout />,
       children: [
         { index: true, element: <Navigate to="/evaluation" replace /> },
+        { path: 'login', element: <LoginPage /> },
         { path: 'evaluation', element: <EvaluationPage /> },
         { path: 'draws', element: <DrawsPage /> },
         { path: 'geometry', element: <GeometryPage /> },

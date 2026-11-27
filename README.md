@@ -103,7 +103,7 @@ not accept another user's ID, email changes or privilege changes. Changing an
 authentication email needs a separate verification flow.
 
 Registration accepts `{ email, password, name? }`; login accepts
-`{ email, password }`. Passwords must contain 15–128 characters on registration.
+`{ email, password }`. Passwords must contain 8–128 characters on registration.
 They are stored in `PasswordCredential` as salted scrypt hashes
 (`N=32768, r=8, p=3`), separate from the public profile. Existing profiles created
 by an admin have no password credential and cannot use password login until a
@@ -170,6 +170,21 @@ migrations explicitly with `pnpm --filter @izeetok/database db:deploy` before
 starting the new version; builds never migrate a database.
 
 ## Deployment
+
+The navigation's **Se connecter** link opens `/login`. Desktop shows login and
+registration side by side; mobile offers a compact switch between the forms.
+Email/password forms use the API's HttpOnly cookie sessions and return to
+`/evaluation` on success. Google, Apple and Microsoft icons are prepared, and
+their sign-in options stay hidden until backend OAuth routes are available.
+No tokens are stored in
+browser storage.
+
+In development, Vite proxies `/api/*` to `http://127.0.0.1:3001/*`; run both apps
+with `pnpm dev`. In production, set `VITE_API_URL` to the deployed API origin
+before building the web app (or serve `/api` through a same-origin reverse
+proxy). Configure the API's `CORS_ORIGINS` with the exact frontend origin.
+Cross-site cookie restrictions still apply when the frontend and API are hosted
+on unrelated sites; prefer the same site or a reverse proxy.
 
 `main` → Vercel (production, native Git integration) : [izeetok.vercel.app/](https://izeetok.vercel.app/)  
 `develop` → GitHub Pages: [keyobs.github.io/izeetok](https://keyobs.github.io/izeetok)

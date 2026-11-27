@@ -4,6 +4,7 @@ import ErrorBoundary from '../components/errorBoundary/ErrorBoundary.tsx';
 import GridInputForm from '../components/gridInput/GridInputForm.tsx';
 import { useEvaluatedGrid } from '../providers/EvaluatedGridContext.tsx';
 import styles from './AppLayout.module.scss';
+import AccountNavigation from '../features/auth/AccountNavigation.tsx';
 
 const NAV_ITEMS = [
   { to: '/evaluation', label: 'Évaluation' },
@@ -35,7 +36,7 @@ const AppLayout = () => {
   return (
     <div className={styles.layout}>
       <nav className={styles.nav} ref={navRef}>
-        <span className={styles.brand}>EUROMILLIONS Lab</span>
+        <NavLink to="/" className={styles.brand} onClick={() => setIsMenuOpen(false)}>EUROMILLIONS Lab</NavLink>
         <button
           type="button"
           className={styles.navToggle}
@@ -63,15 +64,16 @@ const AppLayout = () => {
             </NavLink>
           ))}
         </div>
+        <AccountNavigation onNavigate={() => setIsMenuOpen(false)} />
       </nav>
-      <div className={styles.globalGridForm} data-testid="global-grid-form-wrapper">
+      {pathname !== '/login' && <div className={styles.globalGridForm} data-testid="global-grid-form-wrapper">
         <GridInputForm
           onSubmit={setEvaluatedGrid}
           submitLabel="Mettre à jour ma grille"
           submitButtonTestId="global-grid-submit"
           initialGrid={evaluatedGrid}
         />
-      </div>
+      </div>}
       <main className={styles.content} data-testid="app-content">
         <ErrorBoundary key={pathname}>
           <Outlet />
