@@ -5,6 +5,7 @@ import GridInputForm from '../components/gridInput/GridInputForm.tsx';
 import { useEvaluatedGrid } from '../providers/EvaluatedGridContext.tsx';
 import styles from './AppLayout.module.scss';
 import AccountNavigation from '../features/auth/AccountNavigation.tsx';
+import { useAuth } from '../features/auth/AuthContext.ts';
 
 const NAV_ITEMS = [
   { to: '/evaluation', label: 'Évaluation' },
@@ -19,6 +20,7 @@ const AppLayout = () => {
   const navRef = useRef<HTMLElement | null>(null);
   const { pathname } = useLocation();
   const { evaluatedGrid, setEvaluatedGrid } = useEvaluatedGrid();
+  const { logoutReason } = useAuth();
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -66,6 +68,7 @@ const AppLayout = () => {
         </div>
         <AccountNavigation onNavigate={() => setIsMenuOpen(false)} />
       </nav>
+      {logoutReason === 'expired' && pathname !== '/login' && <p role="status" className={styles.sessionNotice}>Votre session a expiré. Connectez-vous pour continuer.</p>}
       {pathname !== '/login' && <div className={styles.globalGridForm} data-testid="global-grid-form-wrapper">
         <GridInputForm
           onSubmit={setEvaluatedGrid}

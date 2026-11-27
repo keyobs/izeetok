@@ -3,13 +3,16 @@ import { RouterProvider } from 'react-router';
 import { queryClient } from './app/queryClient.ts';
 import { router } from './app/router.tsx';
 import EvaluatedGridProvider from './providers/EvaluatedGridProvider.tsx';
+import AuthProvider from './features/auth/AuthProvider.tsx';
 
 const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
-      <EvaluatedGridProvider>
-        <RouterProvider router={router} />
-      </EvaluatedGridProvider>
+      <AuthProvider>
+        <EvaluatedGridProvider>
+          <RouterProvider router={router} />
+        </EvaluatedGridProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 };

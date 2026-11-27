@@ -1,10 +1,2 @@
-import { useQuery } from '@tanstack/react-query';
-import { accountQueryKey, getCurrentAccount } from './authClient.ts';
-
-export const useAccount = () => useQuery({
-  queryKey: accountQueryKey,
-  queryFn: ({ signal }) => getCurrentAccount(signal),
-  retry: false,
-  staleTime: 30_000,
-  refetchOnWindowFocus: false,
-});
+// One context owns both session status and the current user's profile.
+export { useAuth as useAccount } from './AuthContext.ts';

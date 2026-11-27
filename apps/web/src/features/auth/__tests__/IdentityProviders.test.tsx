@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import IdentityProviders from './IdentityProviders.tsx';
+import IdentityProviders from '../IdentityProviders.tsx';
 
 it('shows only available OAuth providers, each with its icon and configured route', () => {
   render(<IdentityProviders available={[{ provider: 'google', href: '/api/auth/google' }]} />);

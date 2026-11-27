@@ -3,7 +3,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { accountQueryKey } from '../features/auth/authClient.ts';
+import { AuthContext } from '../features/auth/AuthContext.ts';
+import { anonymousAuth } from '../testing/authFixtures.ts';
 import EvaluatedGridProvider from '../providers/EvaluatedGridProvider.tsx';
 import AppLayout from './AppLayout.tsx';
 
@@ -11,14 +12,15 @@ const STORAGE_KEY = 'izeetok:evaluated-grid';
 
 const renderLayout = (path = '/') => {
   const client = new QueryClient();
-  client.setQueryData(accountQueryKey, null);
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <EvaluatedGridProvider>
-          <AppLayout />
-        </EvaluatedGridProvider>
-      </MemoryRouter>
+      <AuthContext.Provider value={anonymousAuth}>
+        <MemoryRouter initialEntries={[path]}>
+          <EvaluatedGridProvider>
+            <AppLayout />
+          </EvaluatedGridProvider>
+        </MemoryRouter>
+      </AuthContext.Provider>
     </QueryClientProvider>,
   );
 };

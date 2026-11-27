@@ -4,6 +4,15 @@
   flex: 1;
 }
 
+.sessionNotice {
+  margin: 0;
+  padding: var(--space-3) var(--space-6);
+  color: var(--text);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
 .nav {
   display: flex;
   align-items: center;

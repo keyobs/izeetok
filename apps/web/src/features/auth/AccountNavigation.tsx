@@ -1,26 +1,19 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
-import { accountQueryKey, signOut } from './authClient.ts';
-import { useAccount } from './useAccount.ts';
+import { useAuth } from './AuthContext.ts';
 import styles from './AccountNavigation.module.scss';
 
 const AccountNavigation = ({ onNavigate }: { onNavigate: () => void }) => {
-  const { data: account } = useAccount();
-  const queryClient = useQueryClient();
-  const logout = useMutation({
-    mutationFn: signOut,
-    onMutate: () => queryClient.cancelQueries({ queryKey: accountQueryKey }),
-    onSuccess: () => { queryClient.setQueryData(accountQueryKey, null); },
-    retry: false,
-  });
+  const { user, isLoading, isSigningOut, logout, logoutError } = useAuth();
   return (
     <div className={styles.account}>
-      {account
-        ? <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()}>
-          {logout.isPending ? 'Déconnexion…' : 'Se déconnecter'}
+      {isLoading || isSigningOut
+        ? <button type="button" disabled aria-busy="true">{isSigningOut ? 'Déconnexion…' : 'Vérification…'}</button>
+        : user
+        ? <button type="button" onClick={() => { void logout(); }}>
+          Se déconnecter
         </button>
         : <NavLink to="/login" onClick={onNavigate} className={({ isActive }) => isActive ? styles.active : undefined}>Se connecter</NavLink>}
-      {logout.isError && <span role="alert" className={styles.error}>Déconnexion impossible. Réessayez.</span>}
+      {logoutError && <span role="alert" className={styles.error}>{logoutError} <button type="button" onClick={() => { void logout(); }}>Réessayer</button></span>}
     </div>
   );
 };

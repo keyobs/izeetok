@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate } from 'react-router';
-import { accountQueryKey, authenticate, AuthenticationError } from './authClient.ts';
-import type { AccountUser, Registration } from './authClient.ts';
-import { useAccount } from './useAccount.ts';
+import { AuthenticationError, SessionChangedError } from './authClient.ts';
+import { useAuth } from './AuthContext.ts';
 import IdentityProviders from './IdentityProviders.tsx';
 import styles from './LoginPage.module.scss';
 
@@ -32,20 +30,16 @@ const PasswordField = ({ id, label, newPassword = false, confirm = false }: {
   );
 };
 
-const AccountForm = ({ mode, onSuccess }: { mode: Mode; onSuccess: (user: AccountUser) => Promise<void> }) => {
+const AccountForm = ({ mode, onSuccess }: { mode: Mode; onSuccess: () => void }) => {
   const [validationError, setValidationError] = useState('');
-  const queryClient = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: (input: Registration) => authenticate(mode, input),
-    onMutate: () => queryClient.cancelQueries({ queryKey: accountQueryKey }),
-    onSuccess,
-    retry: false,
-  });
+  const [error, setError] = useState('');
+  const { login, register: registerAccount, isAuthenticating } = useAuth();
   const register = mode === 'register';
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (mutation.isPending) return;
+    if (isAuthenticating) return;
     setValidationError('');
+    setError('');
     const data = new FormData(event.currentTarget);
     const password = String(data.get('password'));
     if (register && password !== data.get('confirm')) {
@@ -53,14 +47,19 @@ const AccountForm = ({ mode, onSuccess }: { mode: Mode; onSuccess: (user: Accoun
       return;
     }
     const name = String(data.get('name') ?? '').trim();
-    mutation.mutate({ email: String(data.get('email')).trim().toLowerCase(), password, ...(register && name ? { name } : {}) });
+    try {
+      const input = { email: String(data.get('email')).trim().toLowerCase(), password, ...(register && name ? { name } : {}) };
+      await (register ? registerAccount(input) : login(input));
+      onSuccess();
+    } catch (cause) {
+      if (cause instanceof SessionChangedError) return;
+      setError(cause instanceof AuthenticationError ? cause.message : 'Connexion au service impossible. Veuillez réessayer.');
+    }
   };
-  const error = validationError || (mutation.error instanceof AuthenticationError ? mutation.error.message
-    : mutation.error ? 'Connexion au service impossible. Veuillez réessayer.' : '');
 
   return (
     <form className={styles.form} onSubmit={submit} aria-label={register ? 'Inscription' : 'Connexion'}>
-      <fieldset disabled={mutation.isPending}>
+      <fieldset disabled={isAuthenticating}>
         {register && <div className={styles.field}>
           <label htmlFor="register-name">Nom d’utilisateur <span className={styles.optional}>(facultatif)</span></label>
           <input id="register-name" name="name" autoComplete="nickname" maxLength={120} />
@@ -71,9 +70,9 @@ const AccountForm = ({ mode, onSuccess }: { mode: Mode; onSuccess: (user: Accoun
         </div>
         <PasswordField id={`${mode}-password`} label="Mot de passe" newPassword={register} />
         {register && <PasswordField id="register-confirm" label="Confirmer le mot de passe" newPassword confirm />}
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        <button type="submit" className={styles.submit} aria-busy={mutation.isPending}>
-          {mutation.isPending ? 'Veuillez patienter…' : register ? 'Créer mon compte' : 'Me connecter'}
+        {(validationError || error) && <p className={styles.error} role="alert">{validationError || error}</p>}
+        <button type="submit" className={styles.submit} aria-busy={isAuthenticating}>
+          {isAuthenticating ? 'Veuillez patienter…' : register ? 'Créer mon compte' : 'Me connecter'}
         </button>
       </fieldset>
     </form>
@@ -82,17 +81,14 @@ const AccountForm = ({ mode, onSuccess }: { mode: Mode; onSuccess: (user: Accoun
 
 const LoginPage = () => {
   const [activeMode, setActiveMode] = useState<Mode>('login');
-  const { data: account } = useAccount();
-  const queryClient = useQueryClient();
+  const { user, isLoading, logoutReason, error, reloadUser } = useAuth();
   const navigate = useNavigate();
-  const onSuccess = async (user: AccountUser) => {
-    // Cancel any anonymous profile lookup before writing the authenticated account.
-    await queryClient.cancelQueries({ queryKey: accountQueryKey });
-    queryClient.setQueryData(accountQueryKey, user);
+  const onSuccess = () => {
     navigate('/evaluation', { replace: true });
   };
 
-  if (account) return <Navigate to="/evaluation" replace />;
+  if (user) return <Navigate to="/evaluation" replace />;
+  if (isLoading) return <p role="status">Vérification de votre session…</p>;
 
   return (
     <div className={styles.page}>
@@ -100,6 +96,8 @@ const LoginPage = () => {
         <h1>Votre espace EuroMillions Lab</h1>
         <p>Retrouvez vos grilles et suivez les tirages.</p>
       </header>
+      {logoutReason === 'expired' && <p className={styles.intro} role="status">Votre session a expiré. Connectez-vous pour continuer.</p>}
+      {error && <p role="status">{error} <button type="button" onClick={() => { void reloadUser(); }}>Réessayer</button></p>}
       <div className={styles.switcher} role="group" aria-label="Connexion ou inscription">
         <button type="button" aria-pressed={activeMode === 'login'} onClick={() => setActiveMode('login')}>Connexion</button>
         <button type="button" aria-pressed={activeMode === 'register'} onClick={() => setActiveMode('register')}>Inscription</button>
