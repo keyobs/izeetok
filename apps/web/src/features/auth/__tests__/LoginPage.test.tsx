@@ -8,6 +8,7 @@ import { LOGOUT_PENDING_KEY } from '../sessionCoordination.ts';
 import AuthProvider from '../AuthProvider.tsx';
 import LoginPage from '../LoginPage.tsx';
 import AccountNavigation from '../AccountNavigation.tsx';
+import AccountPage from '../../account/AccountPage.tsx';
 
 const password = 'Rivage42';
 const setup = async (handle: (url: string) => Response = () => sessionResponse(), authenticated = false) => {
@@ -24,12 +25,13 @@ const setup = async (handle: (url: string) => Response = () => sessionResponse()
         <AccountNavigation onNavigate={() => {}} />
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route path="/evaluation" element={<p>Votre laboratoire</p>} />
         </Routes>
       </MemoryRouter>
     </AuthProvider>
   </QueryClientProvider>);
-  await screen.findByRole(authenticated ? 'button' : 'link', { name: authenticated ? 'Se déconnecter' : 'Se connecter' });
+  await screen.findByRole('link', { name: authenticated ? 'Mon compte' : 'Se connecter' });
   return { user: userEvent.setup(), queryClient, fetchMock };
 };
 
@@ -43,7 +45,7 @@ describe('LoginPage with shared authentication context', () => {
     await user.type(form.getByLabelText('Mot de passe', { exact: true }), password);
     await user.click(form.getByRole('button', { name: 'Me connecter' }));
     expect(await screen.findByText('Votre laboratoire')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mon compte' })).toHaveAttribute('href', '/account');
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/login', expect.objectContaining({
       method: 'POST', credentials: 'include', body: JSON.stringify({ email: account.email, password }),
     }));
@@ -93,6 +95,7 @@ describe('LoginPage with shared authentication context', () => {
     let attempts = 0;
     const { user, queryClient } = await setup(() => new Response(null, { status: ++attempts === 1 ? 503 : 204 }), true);
     queryClient.setQueryData(['private-user-data'], { secret: 'old account' });
+    await user.click(screen.getByRole('link', { name: 'Mon compte' }));
     await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Déconnexion locale effectuée');
     expect(await screen.findByRole('link', { name: 'Se connecter' })).toBeInTheDocument();

@@ -69,7 +69,7 @@ const AppLayout = () => {
         <AccountNavigation onNavigate={() => setIsMenuOpen(false)} />
       </nav>
       {logoutReason === 'expired' && pathname !== '/login' && <p role="status" className={styles.sessionNotice}>Votre session a expiré. Connectez-vous pour continuer.</p>}
-      {pathname !== '/login' && <div className={styles.globalGridForm} data-testid="global-grid-form-wrapper">
+      {pathname !== '/login' && pathname !== '/account' && <div className={styles.globalGridForm} data-testid="global-grid-form-wrapper">
         <GridInputForm
           onSubmit={setEvaluatedGrid}
           submitLabel="Mettre à jour ma grille"

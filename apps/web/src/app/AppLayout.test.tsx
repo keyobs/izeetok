@@ -81,8 +81,8 @@ describe('AppLayout', () => {
     expect(screen.getByTestId('global-grid-submit')).toBeInTheDocument();
   });
 
-  it('leaves the login page focused on authentication without the grid form', () => {
-    renderLayout('/login');
+  it.each(['/login', '/account'])('hides the grid form on %s', (path) => {
+    renderLayout(path);
     expect(screen.queryByTestId('global-grid-form-wrapper')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'EUROMILLIONS Lab' })).toHaveAttribute('href', '/');
   });
