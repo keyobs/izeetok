@@ -19,7 +19,9 @@ const setup = (t: TestContext, options: { authenticated?: boolean; users?: Parti
     checkDatabase: async () => {}, corsOrigins: [headers.origin],
     userManagement: {
       accessCookieName: options.cookieName ?? 'access_token',
-      sessions: { findPrincipal: async () => options.authenticated === false ? null : { userId: ownId, isAdmin: false } },
+      sessions: { findPrincipal: async () => options.authenticated === false ? null : {
+        userId: ownId, isAdmin: false, accessExpiresAt: new Date(Date.now() + 60_000).toISOString(), sessionExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      } },
       users: {
         create: async () => { throw new Error('Profile routes must not create arbitrary users'); },
         list: async () => { throw new Error('Profile routes must not list users'); },

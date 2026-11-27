@@ -12,8 +12,9 @@ const user = { id: '33333333-3333-4333-8333-333333333333', email: input.email, n
 const tokens: SessionTokens = {
   accessToken: randomBytes(32).toString('base64url'), refreshToken: randomBytes(32).toString('base64url'),
   accessExpiresAt: new Date(Date.now() + 900_000), refreshExpiresAt: new Date(Date.now() + 86_400_000),
+  sessionExpiresAt: new Date(Date.now() + 30 * 86_400_000),
 };
-const setup = (t: TestContext, overrides: Partial<Authentication> = {}, production = false) => {
+const setup = (t: TestContext, overrides: Partial<Authentication> = {}, production = false, authenticated = false) => {
   const calls: { method: string; input: unknown }[] = [];
   const app = buildApp({
     draws: { list: async () => [], latest: async () => null, byId: async () => null },
@@ -27,7 +28,10 @@ const setup = (t: TestContext, overrides: Partial<Authentication> = {}, producti
     },
     userManagement: {
       accessCookieName: production ? '__Host-access_token' : 'access_token',
-      sessions: { findPrincipal: async () => null },
+      sessions: { findPrincipal: async () => authenticated ? {
+        userId: user.id, isAdmin: false,
+        accessExpiresAt: tokens.accessExpiresAt.toISOString(), sessionExpiresAt: tokens.sessionExpiresAt.toISOString(),
+      } : null },
       users: { create: async () => user, list: async () => [], byId: async () => user, update: async () => user, delete: async () => true },
     },
   });
@@ -52,12 +56,28 @@ test('public registration issues protected cookies and returns only the public p
   assert.equal(response.statusCode, 201);
   assert.deepEqual(response.json(), user);
   assert.equal(response.headers['cache-control'], 'no-store');
+  assert.equal(response.headers['x-access-expires-at'], tokens.accessExpiresAt.toISOString());
+  assert.equal(response.headers['x-session-expires-at'], tokens.sessionExpiresAt.toISOString());
+  assert.ok(!Number.isNaN(Date.parse(String(response.headers['x-server-time']))));
   assert.deepEqual(calls, [{ method: 'register', input }]);
   const cookies = response.headers['set-cookie'];
   assert.ok(Array.isArray(cookies));
   assert.ok(cookies.some((value) => value.startsWith('__Host-access_token=')));
   assert.ok(cookies.some((value) => value.startsWith('__Host-refresh_token=')));
   assert.ok(cookies.every((value) => value.includes('Secure') && value.includes('HttpOnly') && value.includes('SameSite=Lax') && value.includes('Path=/') && !value.includes('Domain=')));
+});
+
+test('session inspection exposes the current profile and safe metadata only to authenticated callers', async (t) => {
+  const { app } = setup(t, {}, false, true);
+  const response = await app.inject({ url: '/auth/session', headers: { origin, cookie: `access_token=${tokens.accessToken}` } });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json(), user);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.equal(response.headers['x-access-expires-at'], tokens.accessExpiresAt.toISOString());
+  assert.equal(response.headers['x-session-expires-at'], tokens.sessionExpiresAt.toISOString());
+  assert.match(String(response.headers['access-control-expose-headers']).toLowerCase(), /x-access-expires-at/);
+  assert.equal(response.headers['set-cookie'], undefined);
+  assert.equal((await app.inject('/auth/session')).statusCode, 401);
 });
 
 test('registration rejects weak passwords and injected privileges before calling storage', async (t) => {

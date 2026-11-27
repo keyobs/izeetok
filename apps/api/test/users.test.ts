@@ -18,7 +18,9 @@ const user: UserDto = {
 const setup = (t: TestContext, options: { principal?: SessionPrincipal | null; users?: Partial<UserRepository> } = {}) => {
   const calls: { method: string; input: unknown }[] = [];
   const lookups: string[] = [];
-  const principal = Object.hasOwn(options, 'principal') ? options.principal ?? null : { userId: adminId, isAdmin: true };
+  const principal = Object.hasOwn(options, 'principal') ? options.principal ?? null : {
+    userId: adminId, isAdmin: true, accessExpiresAt: new Date(Date.now() + 60_000).toISOString(), sessionExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+  };
   const app = buildApp({
     draws: { list: async () => [], latest: async () => null, byId: async () => null },
     checkDatabase: async () => {},
@@ -63,7 +65,7 @@ test('every user CRUD route rejects unauthenticated and non-admin callers before
   assert.equal(missing.calls.length, 0);
   assert.equal(missing.lookups.length, 0);
   assert.equal((await missing.app.inject('/users')).headers['cache-control'], 'no-store');
-  const ordinary = setup(t, { principal: { userId, isAdmin: false } });
+  const ordinary = setup(t, { principal: { userId, isAdmin: false, accessExpiresAt: new Date(Date.now() + 60_000).toISOString(), sessionExpiresAt: new Date(Date.now() + 86_400_000).toISOString() } });
   for (const request of requests) assert.equal((await ordinary.app.inject({ ...request, headers })).statusCode, 403);
   assert.equal(ordinary.calls.length, 0);
 });

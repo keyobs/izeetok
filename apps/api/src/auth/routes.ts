@@ -1,22 +1,36 @@
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance } from 'fastify';
 import type { Authentication, Credentials, Registration } from './authentication.js';
-import { sessionCookies, validOpaqueToken } from './cookies.js';
+import { sessionCookies, setSessionMetadata, validOpaqueToken } from './cookies.js';
 import { disableResponseCaching, requireTrustedOrigin } from './requestGuards.js';
 import { editableUserProperties, errorSchema, userErrors, userSchema } from '../users/schemas.js';
 import { EmailAlreadyExistsError } from '../users/userRepository.js';
+import type { UserManagement } from '../users/routes.js';
+import { requireSession } from './requireSession.js';
 
-export const registerAuthRoutes = (app: FastifyInstance, auth: Authentication, accessCookieName: string, origins: string[]) => {
+export const registerAuthRoutes = (app: FastifyInstance, auth: Authentication, management: UserManagement, origins: string[]) => {
   app.register(async (scope) => {
     await scope.register(rateLimit, { global: false });
     scope.addHook('onRequest', disableResponseCaching);
     scope.addHook('onRequest', requireTrustedOrigin(origins));
-    const cookies = sessionCookies(accessCookieName);
+    scope.decorateRequest('principal', null);
+    const cookies = sessionCookies(management.accessCookieName);
     const errors = { ...userErrors, 429: errorSchema };
     const credentialProperties = {
       email: editableUserProperties.email,
       password: { type: 'string', minLength: 1, maxLength: 128 },
     };
+
+    scope.get('/auth/session', {
+      onRequest: requireSession(management.sessions, management.accessCookieName),
+      schema: { response: { ...errors, 200: userSchema } },
+    }, async (request, reply) => {
+      const principal = request.principal!;
+      const user = await management.users.byId(principal.userId);
+      if (!user) return reply.code(401).send({ error: 'Authentication required' });
+      setSessionMetadata(reply, principal.accessExpiresAt, principal.sessionExpiresAt);
+      return user;
+    });
 
     scope.post<{ Body: Registration }>('/auth/register', {
       config: { rateLimit: { max: 5, timeWindow: '1 hour' } },

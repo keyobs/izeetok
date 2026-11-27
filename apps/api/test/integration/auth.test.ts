@@ -49,11 +49,20 @@ test('real PostgreSQL registration, own profile, session rotation/reuse and cred
     const session = await database.authSession.findUniqueOrThrow({ where: { accessTokenHash: digest(first.access) } });
     const refresh = await database.refreshToken.findUniqueOrThrow({ where: { tokenHash: digest(first.refresh) } });
     assert.equal(refresh.sessionId, session.id);
+    const serverTime = Date.parse(String(registered.headers['x-server-time']));
+    const accessRemaining = session.accessTokenExpiresAt.getTime() - serverTime;
+    const refreshRemaining = refresh.expiresAt.getTime() - serverTime;
+    assert.ok(accessRemaining > 12 * 3_600_000 - 5000 && accessRemaining <= 12 * 3_600_000);
+    assert.ok(refreshRemaining > 5 * 86_400_000 - 5000 && refreshRemaining <= 5 * 86_400_000);
     assert.notEqual(session.accessTokenHash, first.access);
     assert.equal((await app.inject({ method: 'POST', url: '/auth/register', headers: { origin }, payload: credentials })).statusCode, 409);
     assert.equal(await database.passwordCredential.count({ where: { userId: id } }), 1);
 
     const headers = { origin, cookie: first.cookie };
+    const inspected = await app.inject({ url: '/auth/session', headers });
+    assert.equal(inspected.statusCode, 200);
+    assert.equal(inspected.json().id, id);
+    assert.equal(inspected.headers['x-access-expires-at'], session.accessTokenExpiresAt.toISOString());
     assert.equal((await app.inject({ url: '/users/me', headers })).json().id, id);
     const other = await database.user.create({ data: { email: otherEmail, name: 'Other' } });
     assert.equal((await app.inject({ url: `/users/${other.id}`, headers })).statusCode, 403);

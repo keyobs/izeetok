@@ -12,6 +12,7 @@ export interface SessionTokens {
   refreshToken: string;
   accessExpiresAt: Date;
   refreshExpiresAt: Date;
+  sessionExpiresAt: Date;
 }
 export interface AuthenticationResult { user: UserDto; tokens: SessionTokens }
 export interface Authentication {
@@ -30,6 +31,7 @@ const issueTokens = (now: Date, expiresAt: Date): SessionTokens => ({
   refreshToken: randomBytes(32).toString('base64url'),
   accessExpiresAt: new Date(Math.min(now.getTime() + ACCESS_LIFETIME_MS, expiresAt.getTime())),
   refreshExpiresAt: new Date(Math.min(now.getTime() + REFRESH_LIFETIME_MS, expiresAt.getTime())),
+  sessionExpiresAt: expiresAt,
 });
 const sessionData = (tokens: SessionTokens, expiresAt: Date) => ({
   accessTokenHash: digest(tokens.accessToken), accessTokenExpiresAt: tokens.accessExpiresAt, expiresAt,

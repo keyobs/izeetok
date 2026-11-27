@@ -3,6 +3,8 @@ import type { Database } from '@izeetok/database';
 export interface SessionPrincipal {
   userId: string;
   isAdmin: boolean;
+  accessExpiresAt: string;
+  sessionExpiresAt: string;
 }
 
 export interface SessionRepository {
@@ -19,8 +21,11 @@ export const createSessionRepository = (database: Pick<Database, 'authSession'>)
         expiresAt: { gt: now },
       },
       // Read current privileges from the user, never from a cookie or JWT claim.
-      select: { user: { select: { id: true, isAdmin: true } } },
+      select: { accessTokenExpiresAt: true, expiresAt: true, user: { select: { id: true, isAdmin: true } } },
     });
-    return session ? { userId: session.user.id, isAdmin: session.user.isAdmin } : null;
+    return session ? {
+      userId: session.user.id, isAdmin: session.user.isAdmin,
+      accessExpiresAt: session.accessTokenExpiresAt.toISOString(), sessionExpiresAt: session.expiresAt.toISOString(),
+    } : null;
   },
 });

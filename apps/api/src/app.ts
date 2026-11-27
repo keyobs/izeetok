@@ -9,6 +9,7 @@ import type { UserManagement } from './users/routes.js';
 import { registerProfileRoutes } from './users/profileRoutes.js';
 import { registerAuthRoutes } from './auth/routes.js';
 import type { Authentication } from './auth/authentication.js';
+import { sessionMetadataHeaders } from './auth/cookies.js';
 
 interface AppOptions {
   draws: DrawRepository;
@@ -29,7 +30,7 @@ export const buildApp = (options: AppOptions) => {
     } : false,
   });
 
-  app.register(cors, { origin: options.corsOrigins, credentials: true, methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'] });
+  app.register(cors, { origin: options.corsOrigins, credentials: true, exposedHeaders: sessionMetadataHeaders, methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'] });
   app.register(cookie);
   app.setErrorHandler<FastifyError>((error, request, reply) => {
     if (error.validation) return reply.code(400).send({ error: 'Invalid request' });
@@ -53,7 +54,7 @@ export const buildApp = (options: AppOptions) => {
   if (options.closeDatabase) app.addHook('onClose', options.closeDatabase);
   registerDrawRoutes(app, options.draws);
   if (options.userManagement) {
-    if (options.authentication) registerAuthRoutes(app, options.authentication, options.userManagement.accessCookieName, options.corsOrigins);
+    if (options.authentication) registerAuthRoutes(app, options.authentication, options.userManagement, options.corsOrigins);
     registerProfileRoutes(app, options.userManagement, options.corsOrigins);
     registerUserRoutes(app, options.userManagement, options.corsOrigins);
   }
