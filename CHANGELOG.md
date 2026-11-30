@@ -7,27 +7,48 @@ release-note generation.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
 ### Changed
 
+- Convert the project to a pnpm workspaces and Turborepo monorepo with separate
+  web, API and database packages, requiring Node.js 26.
 - Expose authentication through one application context, renew sessions on 401,
   before expiry and after wake, coordinate tabs, and clear local state on logout.
 - Set access tokens to 12 hours and refresh tokens to 5 days, capped by the
   existing 30-day absolute session lifetime.
-
 - Keep navigation links right-aligned before the sign-in button, hide OAuth
   options until available, and accept passwords of 8–128 characters on sign-up.
+- Compose the shared grid summary from dedicated form and metric components,
+  with animated MUI indicators, history matches and descriptive score tooltips.
+- Cache draw queries and Discovery results across route changes while retained,
+  memoize the shared grid summary and disable scatter animations on Geometry and
+  Discovery. Navigation performance remains under investigation.
 
 ### Added
 
+- Fastify API, PostgreSQL persistence through Prisma, read-only draw endpoints
+  and session-protected administrative user management. The frontend still reads
+  its draw history from the committed CSV.
 - Compact `/login` page with desktop login/registration columns, a mobile form
   switch and cookie-based email/password authentication from the navigation.
-
 - Email/password registration and cookie sessions, with login, atomic refresh
   rotation, reuse detection and logout.
 - Self-service profile read, name update and account deletion at `/users/me`,
   isolated from administrative user management.
 - Password credentials stored as salted scrypt hashes in a dedicated table,
   authentication rate limits and PostgreSQL integration coverage.
+- Account page and profile navigation, with name, email and password updates,
+  account deletion and session revocation after email or password changes.
+- Editable shared grid form across analysis pages, with replacement, blur
+  confirmation and Escape handling.
+- LocatorJS integration for component navigation during local development.
+- Pulsepit deployment metadata and automatic creation or update of the promotion
+  PR to `main` after a successful `develop` deployment.
+
+### Fixed
+
+- Bound laboratory numeric inputs and prevent input corruption.
 
 ## [0.1.0] - 2026-08-14
 

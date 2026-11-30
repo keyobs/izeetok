@@ -136,6 +136,146 @@ entièrement rendus. Ne pas la réutiliser comme mesure utilisateur.
 - Vérifier invalidation et consommation mémoire du cache Discovery avec un autre
   historique et avec une session réelle.
 
+## Plan proposé le 30 novembre 2026 — non implémenté
+
+Périmètre prioritaire : Geometry et Discovery, avec mutualisation des statistiques
+du résumé de grille. L’utilisateur retient TanStack Query pour partager les
+résultats et demande d’examiner leur exécution côté backend. Les étapes ci-dessous
+sont des propositions ; aucune migration des calculs vers l’API n’est décidée ou
+réalisée à ce stade.
+
+### 1. Mesurer avant de modifier
+
+- Reproduire première ouverture et retours sur les deux pages, en développement
+  puis avec un build de production servi localement.
+- Attendre les résultats et graphiques complets, et distinguer chargement du code,
+  accès aux données, calcul et rendu. Compter les exécutions des pipelines et
+  relever les longues tâches du navigateur.
+- Réutiliser ces scénarios pour comparer les changements ; les anciennes mesures
+  du handoff ne suffisent pas à établir un gain.
+
+### 2. Préparer et réutiliser les calculs communs
+
+- Préparer une fois les `FeatureVector`, `GeometryDescriptor` et agrégats de
+  l’historique, puis les réutiliser entre Géométrie, évaluation et Discovery.
+- `buildGeometryDescriptor` contient déjà les features : Géométrie peut en tirer
+  `stdDev` sans un deuxième appel à `extractFeatures`.
+- `evaluateGrid` reconstruit les descripteurs historiques pour chaque grille et
+  à nouveau dans les fenêtres temporelles. Préparer ces données et réutiliser
+  les features de la grille constitue une piste concrète de réduction du travail.
+- Stabiliser les références dans `useGeometryPage` : la grille « latest » et les
+  candidats voisins sont actuellement recréés à chaque rendu, ce qui limite les
+  bénéfices des `useMemo` dépendants.
+- Conserver les fonctions scientifiques pures. Un historique préparé pour un
+  backtest doit correspondre exclusivement à sa fenêtre autorisée : ne jamais
+  lui injecter des agrégats ou un modèle ajustés sur des tirages futurs.
+
+### 3. Partager les résultats avec TanStack Query
+
+- Cache en mémoire du navigateur dans un premier temps ; aucune persistance des
+  résultats dans localStorage ou IndexedDB prévue à ce stade.
+- Statistiques : clé composée de la grille canonique (numéros et étoiles triés),
+  de la version de l’historique et de celle du calcul.
+- Géométrie : séparer les données communes à l’historique des résultats dépendant
+  de la grille de référence et de la règle d’exclusion du tirage de référence.
+- Discovery : conserver la requête existante, remplacer l’historique complet dans
+  la clé par une empreinte calculée une fois à son chargement. Inclure la
+  configuration, la seed et la version de l’algorithme. Une simple longueur ou
+  la date du dernier tirage ne détecte pas une correction d’un ancien tirage.
+- Fixer explicitement `staleTime` et `gcTime` pour ces requêtes. Une fraîcheur
+  infinie n’empêche pas la suppression d’une requête inactive. Prévoir une
+  rétention longue des quelques résultats historiques et une rétention bornée
+  pour les grilles saisies ; observer la mémoire avant d’étendre le cache.
+- « Calculé une fois » signifie ici pour des entrées identiques tant que le cache
+  existe. Un rechargement, une éviction ou un nettoyage de session peut nécessiter
+  un nouveau calcul. Le cache actuel est propre à chaque navigateur.
+- Préserver le nettoyage effectué par `AuthProvider` (`queryClient.clear()`) et
+  la protection contre les réponses d’une ancienne session. Toute distinction
+  future entre caches publics et privés doit être explicite.
+- Zustand reste optionnel pour un besoin réel de conservation d’état d’interface
+  entre routes (source, filtres, sélection). Ne pas y dupliquer les résultats déjà
+  gérés par TanStack Query ni migrer le contexte de grille sans besoin établi.
+
+### 4. Lazy loading et skeletons
+
+- Charger Geometry et Discovery à la demande via des imports dynamiques et
+  `lazy`/`Suspense`, en conservant le layout et le résumé de grille visibles.
+- Prévoir un skeleton propre à chaque page, reprenant les dimensions des cartes
+  et graphiques, avec `aria-busy`, statut accessible et animations respectant la
+  réduction des mouvements.
+- Couvrir séparément l’attente du code et celle des résultats. Afficher sans délai
+  artificiel les données déjà en cache ; conserver les états vide, erreur et
+  réessayer, ainsi que la gestion des erreurs de chargement des modules.
+- Le lazy loading reporte le chargement du code ; un skeleton rend l’attente
+  visible. Aucun des deux ne réduit à lui seul le coût du calcul ou du rendu SVG.
+
+### 5. Où exécuter les calculs : navigateur ou backend ?
+
+Recommandation à discuter : déplacer en priorité les calculs lourds communs à tous
+les utilisateurs vers le backend, notamment le `DiscoveryModel`. PCA, clustering,
+bootstrap et densité dépendent de l’historique et de la configuration, pas de la
+grille saisie : ils peuvent être calculés une fois par version et servis à tous.
+Les petites features propres à une grille peuvent rester locales si leur coût
+mesuré est négligeable. Le déplacement de l’évaluation dépendra des mesures et
+du besoin de partager ses résultats entre clients.
+
+TanStack Query reste utile dans cette architecture : il met en cache les réponses
+de l’API et les partage entre composants du navigateur. Le cache serveur évite,
+lui, de recalculer le même modèle pour chaque navigateur. Ce sont deux niveaux
+complémentaires, avec des clés et versions cohérentes.
+
+Conditions avant une migration backend :
+
+- Extraire les fonctions nécessaires d’`apps/web/src/analysis/` et le pipeline
+  `discoverStructure` dans un package TypeScript partagé lorsque la migration
+  sera retenue ; l’API ne doit pas importer directement le code de l’application
+  web. Préserver les résultats, les seeds et le contrat `SpatialEmbedding`.
+- Choisir la source et la version de l’historique. Le frontend lit encore le CSV,
+  tandis que l’API lit PostgreSQL : ne pas afficher des scores ou embeddings issus
+  d’un autre historique sans contrat explicite. Définir les réponses versionnées,
+  leur disponibilité et le traitement d’une version devenue obsolète.
+- Préparer Discovery hors du chemin de chaque requête et dédupliquer les calculs
+  concurrents pour une même version. Un calcul CPU synchrone dans un handler
+  Fastify bloquerait aussi le serveur ; choisir selon le profil un pré-calcul,
+  un worker thread ou un traitement en arrière-plan, puis servir le résultat.
+- Décider de la rétention serveur et de sa portée (processus, redémarrages,
+  plusieurs instances) avant de promettre un résultat calculé une seule fois.
+- Définir l’accès aux analyses, la validation des grilles/configurations et les
+  limites de charge. Ne pas rendre les pages publiques dépendantes d’une session
+  sans décision produit explicite, ni mélanger données publiques et privées.
+- Mesurer aussi le réseau, la sérialisation, la taille des réponses et le rendu :
+  déplacer le CPU ne supprime pas tous les coûts de navigation.
+
+Si les calculs restent temporairement dans le navigateur et que le profil confirme
+un blocage, envisager un Web Worker pour Discovery, avec gestion des erreurs et
+des réponses obsolètes. Une promesse ou une `queryFn` ne déporte pas le calcul
+hors du thread principal. Si une migration backend est retenue immédiatement,
+éviter de développer ce Worker comme étape intermédiaire sans besoin concret.
+
+### 6. Livraison et validation prévues
+
+Ordre proposé : mesure de référence → choix du lieu d’exécution et du contrat de
+données → mutualisation/cache → lazy loading/skeletons → nouvelle mesure.
+
+Fichiers principalement concernés si l’on commence côté frontend :
+`features/evaluation/useGridStatistics.ts`, `analysis/scoring/evaluateGrid.ts`,
+`features/geometry/useGeometryPage.ts`, `features/discovery/useDiscoveryPage.ts`,
+`features/discovery/discoverStructure.ts`, `app/router.tsx`, `app/AppLayout.tsx`,
+les deux `Screen` et leurs styles. Ajouter uniquement les fichiers nécessaires
+aux requêtes communes et aux skeletons. Une migration backend étendra ce périmètre
+aux workspaces partagés et à l’API après définition du contrat.
+
+Critères à vérifier : aucun recalcul du pipeline lors d’un retour avec des entrées
+inchangées encore en cache ; même clé pour une grille réordonnée ; nouveau calcul
+si historique/configuration/version change ; résultats et seeds inchangés ; aucune
+fuite temporelle ; états de chargement et d’erreur accessibles ; navigation restant
+utilisable pendant les traitements. Les gains chiffrés restent à mesurer.
+
+Pour l’implémentation, prévoir `pnpm check`, `pnpm lint`, `pnpm test:run`,
+`pnpm build` et les parcours E2E pertinents, en respectant toute consigne utilisateur
+encore applicable sur l’exécution des tests. Cette mise à jour documentaire seule
+ne nécessite pas de build et n’atteste aucun nouveau contrôle applicatif.
+
 ## Vérifications et environnement
 
 `pnpm check`, `pnpm lint`, `pnpm build` et `git diff --check` ont réussi après les
