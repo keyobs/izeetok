@@ -126,8 +126,8 @@ const GeometryScreen = ({
               <XAxis dataKey="sum" name="Somme" type="number" />
               <YAxis dataKey="range" name="Amplitude" type="number" />
               <Tooltip />
-              <Scatter data={sumAmplitudeData} fill="#7c6fd1" />
-              <Scatter data={referenceSumAmplitude} shape={HighlightDot} />
+              <Scatter isAnimationActive={false} data={sumAmplitudeData} fill="#7c6fd1" />
+              <Scatter isAnimationActive={false} data={referenceSumAmplitude} shape={HighlightDot} />
             </ScatterChart>
           </ResponsiveContainer>
           <ChartLegend
@@ -151,8 +151,8 @@ const GeometryScreen = ({
               <XAxis dataKey="sum" name="Somme" type="number" />
               <YAxis dataKey="stdDev" name="Écart-type" type="number" />
               <Tooltip />
-              <Scatter data={sumStdDevData} fill="#4f9d8f" />
-              <Scatter data={referenceSumStdDev} shape={HighlightDot} />
+              <Scatter isAnimationActive={false} data={sumStdDevData} fill="#4f9d8f" />
+              <Scatter isAnimationActive={false} data={referenceSumStdDev} shape={HighlightDot} />
             </ScatterChart>
           </ResponsiveContainer>
           <ChartLegend

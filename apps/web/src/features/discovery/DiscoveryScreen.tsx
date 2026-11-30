@@ -81,7 +81,7 @@ const DiscoveryScreen = ({
               <YAxis dataKey="y" name="PC2" type="number" stroke="var(--text-muted)" fontSize={12} />
               <Tooltip contentStyle={{ background: 'var(--surface-raised)', border: '1px solid var(--border)' }} />
               {scatterSeriesByCluster.map(([clusterId, points]) => (
-                <Scatter key={clusterId} data={points} fill={colorForCluster(clusterId)} />
+                <Scatter isAnimationActive={false} key={clusterId} data={points} fill={colorForCluster(clusterId)} />
               ))}
             </ScatterChart>
           </ResponsiveContainer>

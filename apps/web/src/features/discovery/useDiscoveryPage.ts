@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useDraws } from '../../hooks/useDraws.ts';
 import type { DiscoveryConfig, DiscoveryResult } from './discoverStructure.ts';
 import { discoverStructure } from './discoverStructure.ts';
@@ -27,7 +28,14 @@ export interface DiscoveryPageViewModel {
 export const useDiscoveryPage = (): DiscoveryPageViewModel => {
   const { draws, isLoading, isError: isDrawsError, refetch: onRetryDraws } = useDraws();
 
-  const discovery = useMemo(() => (draws.length > 0 ? discoverStructure(draws, DISCOVERY_CONFIG) : null), [draws]);
+  const discoveryQuery = useQuery({
+    // Include the actual dataset so a changed history cannot reuse old results.
+    queryKey: ['discovery', DISCOVERY_CONFIG, draws],
+    queryFn: () => discoverStructure(draws, DISCOVERY_CONFIG),
+    enabled: draws.length > 0,
+    staleTime: Infinity,
+  });
+  const discovery = discoveryQuery.data ?? null;
 
   const scatterSeriesByCluster = useMemo((): [string, ScatterPoint[]][] => {
     if (!discovery) return [];
@@ -42,9 +50,12 @@ export const useDiscoveryPage = (): DiscoveryPageViewModel => {
   }, [discovery]);
 
   return {
-    isLoading,
-    isDrawsError,
-    onRetryDraws,
+    isLoading: isLoading || (draws.length > 0 && discoveryQuery.isPending),
+    isDrawsError: isDrawsError || discoveryQuery.isError,
+    onRetryDraws: () => {
+      onRetryDraws();
+      if (draws.length > 0) void discoveryQuery.refetch();
+    },
     discovery,
     scatterSeriesByCluster,
   };

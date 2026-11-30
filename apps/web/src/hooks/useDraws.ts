@@ -12,7 +12,12 @@ export interface UseDrawsResult {
 }
 
 export const useDraws = (): UseDrawsResult => {
-  const query = useQuery({ queryKey: ['draws', 'all'], queryFn: () => drawRepository.getAll() });
+  const query = useQuery({
+    queryKey: ['draws', 'all'],
+    queryFn: () => drawRepository.getAll(),
+    // The committed CSV stays unchanged for the lifetime of this page load.
+    staleTime: Infinity,
+  });
 
   return {
     draws: query.data ?? EMPTY_DRAWS,

@@ -1,4 +1,5 @@
 import styles from './SummaryGrid.module.scss';
+import { memo } from 'react';
 import type { Grid } from '../../analysis/grid/Grid.ts';
 import { useGridStatistics } from '../../features/evaluation/useGridStatistics.ts';
 import GridForm from './form/GridForm.tsx';
@@ -32,4 +33,4 @@ const SummaryGrid = ({ grid, onSubmit, submitLabel, submitButtonTestId }: Summar
   );
 };
 
-export default SummaryGrid;
+export default memo(SummaryGrid);
