@@ -7,6 +7,8 @@ import { ACCESS_LIFETIME_MS, REFRESH_LIFETIME_MS, SESSION_LIFETIME_MS } from './
 
 export interface Registration { email: string; password: string; name?: string | null }
 export interface Credentials { email: string; password: string }
+export interface PasswordChange { currentPassword: string; newPassword: string }
+export interface EmailChange { currentPassword: string; email: string }
 export interface SessionTokens {
   accessToken: string;
   refreshToken: string;
@@ -20,9 +22,11 @@ export interface Authentication {
   login(input: Credentials): Promise<AuthenticationResult | null>;
   refresh(token: string): Promise<SessionTokens | null>;
   logout(accessToken?: string, refreshToken?: string): Promise<void>;
+  changePassword(userId: string, input: PasswordChange): Promise<boolean>;
+  changeEmail(userId: string, input: EmailChange): Promise<boolean>;
 }
 
-type Store = Pick<Prisma.TransactionClient, 'user' | 'authSession' | 'refreshToken'>;
+type Store = Pick<Prisma.TransactionClient, 'user' | 'authSession' | 'refreshToken' | 'passwordCredential'>;
 type Transact = <T>(work: (store: Store) => Promise<T>) => Promise<T>;
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 const emailKey = (email: string) => email.trim().toLowerCase();
@@ -63,15 +67,61 @@ export const createAuthentication = (database: Store, transact: Transact): Authe
   async login(input) {
     const user = await database.user.findFirst({
       where: { email: { equals: emailKey(input.email), mode: 'insensitive' } },
-      select: { ...userSelect, passwordCredential: { select: { passwordHash: true } } },
+      select: { ...userSelect, passwordCredential: { select: { passwordHash: true, updatedAt: true } } },
     });
     const valid = await verifyPassword(input.password, user?.passwordCredential?.passwordHash ?? '');
-    if (!valid || !user) return null;
+    if (!valid || !user?.passwordCredential) return null;
     const now = new Date();
     const expiresAt = new Date(now.getTime() + SESSION_LIFETIME_MS);
     const tokens = issueTokens(now, expiresAt);
-    await database.authSession.create({ data: { userId: user.id, ...sessionData(tokens, expiresAt) } });
-    return { user: toUserDto(user), tokens };
+    const credential = user.passwordCredential;
+    return transact(async (tx) => {
+      // Lock the credential before issuing a session so an old-password login cannot
+      // race with password replacement and escape the associated session revocation.
+      const claimed = await tx.passwordCredential.updateMany({
+        where: { userId: user.id, passwordHash: credential.passwordHash },
+        data: { passwordHash: credential.passwordHash, updatedAt: credential.updatedAt },
+      });
+      if (claimed.count !== 1) return null;
+      const currentUser = await tx.user.findUnique({ where: { id: user.id }, select: userSelect });
+      if (!currentUser || currentUser.email !== emailKey(input.email)) return null;
+      await tx.authSession.create({ data: { userId: user.id, ...sessionData(tokens, expiresAt) } });
+      return { user: toUserDto(currentUser), tokens };
+    });
+  },
+  async changePassword(userId, input) {
+    const credential = await database.passwordCredential.findUnique({ where: { userId } });
+    const valid = await verifyPassword(input.currentPassword, credential?.passwordHash ?? '');
+    if (!valid || !credential) return false;
+    const passwordHash = await hashPassword(input.newPassword);
+    return transact(async (tx) => {
+      const updated = await tx.passwordCredential.updateMany({
+        where: { userId, passwordHash: credential.passwordHash }, data: { passwordHash },
+      });
+      if (updated.count !== 1) return false;
+      await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      return true;
+    });
+  },
+  async changeEmail(userId, input) {
+    const credential = await database.passwordCredential.findUnique({ where: { userId } });
+    const valid = await verifyPassword(input.currentPassword, credential?.passwordHash ?? '');
+    if (!valid || !credential) return false;
+    try {
+      return await transact(async (tx) => {
+        const claimed = await tx.passwordCredential.updateMany({
+          where: { userId, passwordHash: credential.passwordHash },
+          data: { passwordHash: credential.passwordHash, updatedAt: credential.updatedAt },
+        });
+        if (claimed.count !== 1) return false;
+        await tx.user.update({ where: { id: userId }, data: { email: emailKey(input.email) }, select: { id: true } });
+        await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+        return true;
+      });
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'P2002') throw new EmailAlreadyExistsError();
+      throw error;
+    }
   },
   async refresh(token) {
     return transact(async (tx) => {

@@ -39,7 +39,7 @@ test('landing → login: desktop columns, mobile switch and successful registrat
   await page.getByRole('link', { name: 'Mon compte', exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByRole('heading', { name: 'Mon compte.' })).toBeVisible();
-  await expect(page.getByTestId('account-email')).toHaveText(account.email);
+  await expect(page.getByTestId('account-email')).toHaveValue(account.email);
   await expect(page.getByTestId('global-grid-form-wrapper')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -63,13 +63,12 @@ test('account: restores the profile, saves the name and confirms deletion', asyn
     } else await route.fulfill({ status: 401, json: { error: 'Authentication required' } });
   });
   await page.goto('/account');
-  await expect(page.getByTestId('account-name')).toHaveText('Alice');
-  await page.getByTestId('account-edit-name-button').click();
+  await expect(page.getByTestId('account-name-input')).toHaveValue('Alice');
   await page.getByLabel('Nom d’utilisateur', { exact: true }).fill('Camille');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await expect(page.getByTestId('account-name')).toHaveText('Camille');
+  await expect(page.getByTestId('account-name-input')).toHaveValue('Camille');
   await page.reload();
-  await expect(page.getByTestId('account-name')).toHaveText('Camille');
+  await expect(page.getByTestId('account-name-input')).toHaveValue('Camille');
   await page.getByTestId('account-delete-button').click();
   await page.getByTestId('account-delete-submit').click();
   expect(deleted).toBe(false);
@@ -131,4 +130,47 @@ test('shared cookies: two tabs recover through one refresh and log out together'
   await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Se connecter', exact: true })).toBeVisible();
   await expect(otherTab.getByRole('link', { name: 'Se connecter', exact: true })).toBeVisible();
+});
+
+test('account: validates the current password, changes it and invites the user to reconnect', async ({ page }) => {
+  let signedIn = true;
+  let changed = false;
+  let refreshes = 0;
+  await page.route('**/api/**', async (route) => {
+    const url = route.request().url();
+    if (url.endsWith('/users/me/password')) {
+      const input = route.request().postDataJSON();
+      expect(input.newPassword).toBe('New-password-42');
+      expect(Object.keys(input).sort()).toEqual(['currentPassword', 'newPassword']);
+      if (input.currentPassword !== 'Old-password-42') {
+        await route.fulfill({ status: 403, json: { error: 'Current password is incorrect' } });
+        return;
+      }
+      changed = true;
+      signedIn = false;
+      await route.fulfill({ status: 204 });
+    } else if (url.endsWith('/auth/session') && signedIn) {
+      await route.fulfill({ json: { id: 'password-user', name: 'Alice', email: 'alice@example.test', isAdmin: false } });
+    } else if (url.endsWith('/auth/logout')) {
+      await route.fulfill({ status: 204 });
+    } else {
+      if (url.endsWith('/auth/refresh')) refreshes++;
+      await route.fulfill({ status: 401, json: { error: 'Authentication required' } });
+    }
+  });
+  await page.goto('/account');
+  await page.getByLabel('Mot de passe actuel', { exact: true }).fill('Wrong-password');
+  await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('New-password-42');
+  await page.getByLabel('Confirmer le nouveau mot de passe', { exact: true }).fill('New-password-42');
+  await page.getByTestId('account-save-password').click();
+  await expect(page.getByRole('alert')).toContainText('actuel est incorrect');
+  expect(refreshes).toBe(0);
+  expect(changed).toBe(false);
+  await expect(page.getByRole('link', { name: 'Mon compte', exact: true })).toBeVisible();
+  await page.getByLabel('Mot de passe actuel', { exact: true }).fill('Old-password-42');
+  await page.getByTestId('account-save-password').click();
+  await expect(page.getByTestId('account-password-changed')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Se connecter', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Se reconnecter', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
 });

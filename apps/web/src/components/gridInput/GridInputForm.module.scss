@@ -20,7 +20,21 @@
   font-size: var(--text-lg);
   font-weight: 600;
   margin-right: var(--space-2);
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.inputFaded {
+  color: color-mix(in srgb, var(--text) 25%, transparent);
+  caret-color: var(--text);
+
+  &::selection {
+    color: color-mix(in srgb, var(--text) 25%, transparent);
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .numberInput { transition: none; }
 }
 
 .starInput {

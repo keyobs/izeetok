@@ -53,6 +53,17 @@ To target the frontend directly, use `pnpm --filter @izeetok/web <command>`.
 For browser setup: `pnpm --filter @izeetok/web exec playwright install chrome`.
 Keep frontend `.env` files at the repository root; Vite loads them from there.
 
+### LocatorJS
+
+LocatorJS is enabled automatically by the web development server. Run `pnpm dev`
+(or `pnpm --filter @izeetok/web dev`), then hold **Alt** (**Option** on macOS) and
+click a component to open its source in your editor. Choose the editor in the
+LocatorJS interface if needed; no browser extension is required.
+
+The JSX instrumentation supports React 19 through explicit source metadata.
+Both instrumentation and the LocatorJS interface are excluded from production
+builds and test mode. Restart Vite after changing its configuration.
+
 ## Backend
 
 PostgreSQL runs locally on port `5733` (container port `5432`).
@@ -91,6 +102,8 @@ trusted origin until configured. Set `HOST=0.0.0.0` when hosting in a container.
 | `GET /auth/session` | Restore the current user and read safe session expiry headers |
 | `GET /users/me` | Signed-in user: read their own profile |
 | `PATCH /users/me` | Signed-in user: update their own name |
+| `PATCH /users/me/email` | Signed-in user: change email and revoke all sessions (204) |
+| `PATCH /users/me/password` | Signed-in user: change password and revoke all sessions (204) |
 | `DELETE /users/me` | Signed-in user: delete their own account (204) |
 
 Dates use `YYYY-MM-DD`. Draw responses contain `id`, `date`, `numbers`, `stars`,
@@ -100,8 +113,25 @@ Dates use `YYYY-MM-DD`. Draw responses contain `id`, `date`, `numbers`, `stars`,
 Administrative `/users` and `/users/:id` routes require an unexpired, non-revoked
 `AuthSession` for a user whose current `isAdmin` value is true. `/users/me` uses
 the authenticated user's ID exclusively and works for ordinary users. It does
-not accept another user's ID, email changes or privilege changes. Changing an
-authentication email needs a separate verification flow.
+not accept another user's ID, email changes or privilege changes. Email changes
+use the dedicated `/users/me/email` route with current-password verification.
+
+Email changes accept `{ email, currentPassword }`. Addresses are normalized to
+lowercase; an already-used address returns 409 without changing the profile or
+revoking sessions. An incorrect current password returns 403. Attempts are
+limited to 5/minute per IP. A successful change atomically revokes all sessions,
+clears the cookies and requires signing in with the new address. No email link
+is sent: as with registration, this does not prove ownership of the address and
+must not be used as proof for identity linking. Accounts without a password
+credential cannot use this route.
+
+Password changes accept `{ currentPassword, newPassword }` and require an active
+session and trusted Origin. The new password must contain 8–128 characters and
+differ from the current password. Incorrect current credentials return 403 without
+clearing cookies; attempts are limited to 5/minute per IP. Password replacement
+and revocation of all the user's sessions are atomic. Success clears both cookies
+and requires signing in again on every device. Accounts without a password
+credential cannot use this route to provision one.
 
 Registration accepts `{ email, password, name? }`; login accepts
 `{ email, password }`. Passwords must contain 8–128 characters on registration.

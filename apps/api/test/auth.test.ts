@@ -24,6 +24,8 @@ const setup = (t: TestContext, overrides: Partial<Authentication> = {}, producti
       login: async (value) => { calls.push({ method: 'login', input: value }); return { user, tokens }; },
       refresh: async (value) => { calls.push({ method: 'refresh', input: value }); return tokens; },
       logout: async (...value) => { calls.push({ method: 'logout', input: value }); },
+      changePassword: async (userId, value) => { calls.push({ method: 'changePassword', input: { userId, ...value } }); return true; },
+      changeEmail: async (userId, value) => { calls.push({ method: 'changeEmail', input: { userId, ...value } }); return true; },
       ...overrides,
     },
     userManagement: {
@@ -142,4 +144,63 @@ test('authentication attempts are rate limited before calling storage', async (t
   assert.equal(blocked.statusCode, 429);
   assert.equal(calls.length, 10);
   assert.ok(blocked.headers['retry-after']);
+});
+
+test('password change uses the session identity and clears both cookies after success', async (t) => {
+  const { app, calls } = setup(t, {}, true, true);
+  const payload = { currentPassword: input.password, newPassword: 'A different long passphrase' };
+  const response = await app.inject({ method: 'PATCH', url: '/users/me/password',
+    headers: { origin, cookie: `__Host-access_token=${tokens.accessToken}`, 'x-user-id': 'another-user' }, payload });
+  assert.equal(response.statusCode, 204);
+  assert.equal(response.body, '');
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.deepEqual(calls, [{ method: 'changePassword', input: { userId: user.id, ...payload } }]);
+  assert.ok(Array.isArray(response.headers['set-cookie']));
+  assert.ok(response.headers['set-cookie'].every((value) => value.includes('=;') && value.includes('HttpOnly') && value.includes('Secure')));
+});
+
+test('password change rejects bad current credentials without expiring the session', async (t) => {
+  const { app } = setup(t, { changePassword: async () => false }, false, true);
+  const response = await app.inject({ method: 'PATCH', url: '/users/me/password',
+    headers: { origin, cookie: `access_token=${tokens.accessToken}` },
+    payload: { currentPassword: 'wrong', newPassword: 'A different long passphrase' } });
+  assert.equal(response.statusCode, 403);
+  assert.equal(response.headers['set-cookie'], undefined);
+});
+
+test('password change requires a valid session and a trusted origin', async (t) => {
+  const payload = { currentPassword: input.password, newPassword: 'A different long passphrase' };
+  const { app, calls } = setup(t, {}, false, true);
+  assert.equal((await app.inject({ method: 'PATCH', url: '/users/me/password', headers: { origin }, payload })).statusCode, 401);
+  for (const otherOrigin of [undefined, 'https://evil.example']) {
+    const response = await app.inject({ method: 'PATCH', url: '/users/me/password', payload,
+      headers: { cookie: `access_token=${tokens.accessToken}`, ...(otherOrigin ? { origin: otherOrigin } : {}) } });
+    assert.equal(response.statusCode, 403);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('password change validates length, confirmation policy and unknown fields before storage', async (t) => {
+  const { app, calls } = setup(t, {}, false, true);
+  const valid = { currentPassword: input.password, newPassword: 'A different long passphrase' };
+  const invalid = [{ ...valid, newPassword: 'short' }, { ...valid, newPassword: 'x'.repeat(129) },
+    { ...valid, currentPassword: '' }, { ...valid, currentPassword: 'x'.repeat(129) },
+    { ...valid, newPassword: input.password }, { ...valid, userId: user.id }, { ...valid, isAdmin: true }, {}];
+  for (const [index, payload] of invalid.entries()) {
+    const response = await app.inject({ method: 'PATCH', url: '/users/me/password',
+      headers: { origin, cookie: `access_token=${tokens.accessToken}` }, remoteAddress: `127.0.0.${index + 1}`, payload });
+    assert.equal(response.statusCode, 400);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('password reauthentication is rate limited', async (t) => {
+  const { app, calls } = setup(t, { changePassword: async () => false }, false, true);
+  const request = { method: 'PATCH' as const, url: '/users/me/password', headers: { origin, cookie: `access_token=${tokens.accessToken}` },
+    payload: { currentPassword: 'wrong', newPassword: 'A different long passphrase' } };
+  for (let attempt = 0; attempt < 5; attempt++) assert.equal((await app.inject(request)).statusCode, 403);
+  const response = await app.inject(request);
+  assert.equal(response.statusCode, 429);
+  assert.ok(response.headers['retry-after']);
+  assert.equal(calls.length, 0);
 });

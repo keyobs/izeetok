@@ -55,7 +55,7 @@ export const buildApp = (options: AppOptions) => {
   registerDrawRoutes(app, options.draws);
   if (options.userManagement) {
     if (options.authentication) registerAuthRoutes(app, options.authentication, options.userManagement, options.corsOrigins);
-    registerProfileRoutes(app, options.userManagement, options.corsOrigins);
+    registerProfileRoutes(app, options.userManagement, options.corsOrigins, options.authentication);
     registerUserRoutes(app, options.userManagement, options.corsOrigins);
   }
   return app;

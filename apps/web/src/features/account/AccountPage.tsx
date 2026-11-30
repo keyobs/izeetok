@@ -11,7 +11,7 @@ const AccountPage = () => {
       <button type="button" onClick={() => { void model.reloadUser(); }}>Réessayer</button>
     </div>
   );
-  if (!model.user && !model.deleted) return <Navigate to="/login" replace />;
+  if (!model.user && !model.deleted && !model.passwordChanged && !model.emailChanged) return <Navigate to="/login" replace />;
   return <AccountScreen {...model} />;
 };
 

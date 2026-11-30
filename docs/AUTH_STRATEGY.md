@@ -101,6 +101,27 @@ que le logout serveur soit envoyé, puis son ancien résultat est ignoré.
 
 ## Déconnexion
 
+La page compte enregistre le nom via `PATCH /users/me`, l’e-mail via
+`PATCH /users/me/email` (`email`, `currentPassword`) et le mot de passe via
+`PATCH /users/me/password` (`currentPassword`, `newPassword`). Ces appels passent
+par `apiFetch`. Le nom peut être effacé avec `null`. La confirmation du nouveau
+mot de passe reste une validation du formulaire ; elle n'est pas envoyée à l'API.
+
+Le changement de mot de passe vérifie le secret actuel, puis remplace son hash
+et révoque toutes les sessions dans une transaction. Le serveur efface les cookies
+sur succès ; le frontend appelle ensuite `logout()` pour vider le contexte, les
+caches et notifier les autres onglets, puis invite à se reconnecter. Un mot de
+passe actuel incorrect renvoie 403 : cette erreur métier ne déclenche ni refresh
+ni déconnexion. Les tentatives sont limitées à cinq par minute et par IP.
+
+Le changement d’e-mail vérifie aussi le mot de passe actuel et révoque toutes les
+sessions dans la même transaction que la modification de l’adresse. Le formulaire
+invite ensuite à se reconnecter avec la nouvelle adresse. Un doublon renvoie 409
+sans modifier le profil ni ses sessions. L’adresse est normalisée en minuscules.
+Aucun lien de confirmation n’est envoyé : cette opération, comme l’inscription
+actuelle, ne prouve pas la propriété de l’adresse et ne permet pas de lier une
+identité externe. Les tentatives sont limitées à cinq par minute et par IP.
+
 `logout()` est le seul point d’entrée de déconnexion manuelle :
 
 - Efface immédiatement l’utilisateur et les échéances, arrête le renouvellement,

@@ -1,12 +1,19 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import babel from '@rolldown/plugin-babel';
 import { fileURLToPath } from 'node:url'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
   envDir: fileURLToPath(new URL('../../', import.meta.url)),
   base: process.env.VITE_BASE_PATH || '/',
-  plugins: [react()],
+  plugins: [
+    command === 'serve' && mode !== 'test' && babel({
+      include: /\.[jt]sx$/,
+      plugins: [['module:@locator/babel-jsx', { env: 'development' }]],
+    }),
+    react(),
+  ],
   server: {
     proxy: {
       '/api': {
@@ -23,4 +30,4 @@ export default defineConfig({
     setupFiles: ['./src/testing/testSetup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
   },
-})
+}));

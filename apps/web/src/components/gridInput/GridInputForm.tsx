@@ -27,13 +27,21 @@ const GridInputForm = ({
     starInputs,
     numberValidities,
     starValidities,
+    fadedNumberIndex,
+    fadedStarIndex,
     error,
     numberFieldRefs,
     starFieldRefs,
     submitButtonRef,
     handleNumberChange,
+    handleNumberFocus,
+    handleNumberBlur,
+    handleNumberClick,
     handleNumberKeyDown,
     handleStarChange,
+    handleStarFocus,
+    handleStarBlur,
+    handleStarClick,
     handleStarKeyDown,
     handleSubmit,
     handleFormKeyDown,
@@ -50,7 +58,7 @@ const GridInputForm = ({
               ref={(element) => {
                 numberFieldRefs.current[index] = element;
               }}
-              className={`${styles.numberInput} ${validityClassName(numberValidities[index])}`}
+              className={`${styles.numberInput} ${validityClassName(numberValidities[index])} ${fadedNumberIndex === index ? styles.inputFaded : ''}`}
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -58,6 +66,10 @@ const GridInputForm = ({
               autoComplete="off"
               value={value}
               onChange={handleNumberChange(index)}
+              onFocus={handleNumberFocus(index)}
+              onBlur={handleNumberBlur(index)}
+              onClick={handleNumberClick(index)}
+              onMouseDown={handleNumberClick(index)}
               onKeyDown={handleNumberKeyDown(index)}
               data-testid={`number-input-${index}`}
               aria-label={`Numéro ${index + 1}`}
@@ -72,7 +84,7 @@ const GridInputForm = ({
               ref={(element) => {
                 starFieldRefs.current[index] = element;
               }}
-              className={`${styles.numberInput} ${styles.starInput} ${validityClassName(starValidities[index])}`}
+              className={`${styles.numberInput} ${styles.starInput} ${validityClassName(starValidities[index])} ${fadedStarIndex === index ? styles.inputFaded : ''}`}
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -80,6 +92,10 @@ const GridInputForm = ({
               autoComplete="off"
               value={value}
               onChange={handleStarChange(index)}
+              onFocus={handleStarFocus(index)}
+              onBlur={handleStarBlur(index)}
+              onClick={handleStarClick(index)}
+              onMouseDown={handleStarClick(index)}
               onKeyDown={handleStarKeyDown(index)}
               data-testid={`star-input-${index}`}
               aria-label={`Étoile ${index + 1}`}

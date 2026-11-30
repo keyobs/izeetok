@@ -119,6 +119,27 @@ test('real PostgreSQL registration, own profile, session rotation/reuse and cred
     } });
     assert.equal((await app.inject({ method: 'POST', url: '/auth/refresh', headers: { origin, cookie: expired.cookie } })).statusCode, 401);
 
+    const beforePasswordChange = [await login(), await login()];
+    const changeHeaders = { origin, cookie: beforePasswordChange[0]!.cookie };
+    const newPassword = 'A replacement passphrase for integration';
+    const passwordUpdate = (currentPassword: string, replacement = newPassword) => app.inject({
+      method: 'PATCH', url: '/users/me/password', headers: changeHeaders,
+      payload: { currentPassword, newPassword: replacement },
+    });
+    assert.equal((await passwordUpdate('wrong')).statusCode, 403);
+    assert.equal((await app.inject({ url: '/users/me', headers: changeHeaders })).statusCode, 200);
+    const changed = await passwordUpdate(credentials.password);
+    assert.equal(changed.statusCode, 204);
+    assert.ok(changed.cookies.every((cookie) => cookie.value === ''));
+    assert.notEqual((await database.passwordCredential.findUniqueOrThrow({ where: { userId: id } })).passwordHash, stored.passwordHash);
+    assert.equal(await database.authSession.count({ where: { userId: id, revokedAt: null } }), 0);
+    for (const previous of beforePasswordChange) {
+      assert.equal((await app.inject({ url: '/users/me', headers: { cookie: previous.cookie } })).statusCode, 401);
+      assert.equal((await app.inject({ method: 'POST', url: '/auth/refresh', headers: { origin, cookie: previous.cookie } })).statusCode, 401);
+    }
+    assert.equal((await app.inject({ method: 'POST', url: '/auth/login', headers: { origin }, payload: credentials })).statusCode, 401);
+    credentials.password = newPassword;
+
     const final = await login();
     const sessionIds = (await database.authSession.findMany({ where: { userId: id }, select: { id: true } })).map((row) => row.id);
     const removed = await app.inject({ method: 'DELETE', url: '/users/me', headers: { origin, cookie: final.cookie } });
@@ -132,6 +153,38 @@ test('real PostgreSQL registration, own profile, session rotation/reuse and cred
     await app.close();
     // Real transactions are committed to exercise concurrent refresh and revocation.
     try { await database.user.deleteMany({ where: { email: { in: [email, otherEmail] } } }); }
+    finally { await database.$disconnect(); }
+  }
+});
+
+test('an old-password login cannot create a session after password replacement', { timeout: 20_000 }, async () => {
+  const database = createDatabase(connectionString);
+  const email = `password-race-${randomUUID()}@example.test`;
+  const auth = createAuthentication(database, (work) => database.$transaction(work));
+  let releaseLogin = () => {};
+  let markLoginReady = () => {};
+  const loginGate = new Promise<void>((resolve) => { releaseLogin = resolve; });
+  const loginReady = new Promise<void>((resolve) => { markLoginReady = resolve; });
+  try {
+    const account = await auth.register({ email, password: 'Original password for race test' });
+    const racingAuth = createAuthentication(database, async (work) => {
+      // Pause after successful old-password verification, before session creation.
+      markLoginReady();
+      await loginGate;
+      return database.$transaction(work);
+    });
+    const pendingLogin = racingAuth.login({ email, password: 'Original password for race test' });
+    await loginReady;
+    assert.equal(await auth.changePassword(account.user.id, {
+      currentPassword: 'Original password for race test', newPassword: 'Replacement password for race test',
+    }), true);
+    releaseLogin();
+    assert.equal(await pendingLogin, null);
+    assert.equal(await database.authSession.count({ where: { userId: account.user.id, revokedAt: null } }), 0);
+    assert.ok(await auth.login({ email, password: 'Replacement password for race test' }));
+  } finally {
+    releaseLogin();
+    try { await database.user.deleteMany({ where: { email } }); }
     finally { await database.$disconnect(); }
   }
 });
