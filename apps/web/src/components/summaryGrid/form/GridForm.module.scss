@@ -63,3 +63,7 @@
   padding: var(--space-3) var(--space-4);
   display: inline-block;
 }
+
+@media (max-width: 480px) {
+  .numberInput { width: 2.5rem; height: 2.5rem; margin-right: var(--space-1); }
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import ErrorBoundary from '../components/errorBoundary/ErrorBoundary.tsx';
-import GridInputForm from '../components/gridInput/GridInputForm.tsx';
+import SummaryGrid from '../components/summaryGrid/SummaryGrid.tsx';
 import { useEvaluatedGrid } from '../providers/EvaluatedGridContext.tsx';
 import styles from './AppLayout.module.scss';
 import AccountNavigation from '../features/auth/AccountNavigation.tsx';
@@ -70,11 +70,11 @@ const AppLayout = () => {
       </nav>
       {logoutReason === 'expired' && pathname !== '/login' && <p role="status" className={styles.sessionNotice}>Votre session a expiré. Connectez-vous pour continuer.</p>}
       {pathname !== '/login' && pathname !== '/account' && <div className={styles.globalGridForm} data-testid="global-grid-form-wrapper">
-        <GridInputForm
+        <SummaryGrid
           onSubmit={setEvaluatedGrid}
           submitLabel="Mettre à jour ma grille"
           submitButtonTestId="global-grid-submit"
-          initialGrid={evaluatedGrid}
+          grid={evaluatedGrid}
         />
       </div>}
       <main className={styles.content} data-testid="app-content">

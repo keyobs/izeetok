@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import GridInputForm from './GridInputForm.tsx';
+import GridForm from './GridForm.tsx';
 
-describe('GridInputForm', () => {
+describe('GridForm', () => {
   it('renders 5 number inputs, 2 star inputs and the submit button', () => {
-    render(<GridInputForm onSubmit={vi.fn()} submitLabel="Évaluer" />);
+    render(<GridForm onSubmit={vi.fn()} submitLabel="Évaluer" />);
 
     for (let index = 0; index < 5; index += 1) {
       expect(screen.getByTestId(`number-input-${index}`)).toBeInTheDocument();
@@ -19,7 +19,7 @@ describe('GridInputForm', () => {
   it('submits the parsed grid when the submit button is clicked', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
-    render(<GridInputForm onSubmit={onSubmit} submitLabel="Évaluer" />);
+    render(<GridForm onSubmit={onSubmit} submitLabel="Évaluer" />);
 
     const numbers = [3, 7, 19, 31, 42];
     const stars = [2, 9];
@@ -37,7 +37,7 @@ describe('GridInputForm', () => {
   it('submits when pressing Enter instead of clicking the button', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
-    render(<GridInputForm onSubmit={onSubmit} submitLabel="Évaluer" />);
+    render(<GridForm onSubmit={onSubmit} submitLabel="Évaluer" />);
 
     const numbers = [3, 7, 19, 31, 42];
     const stars = [2, 9];
@@ -55,7 +55,7 @@ describe('GridInputForm', () => {
   it('shows an error instead of submitting when the grid is incomplete', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
-    render(<GridInputForm onSubmit={onSubmit} submitLabel="Évaluer" />);
+    render(<GridForm onSubmit={onSubmit} submitLabel="Évaluer" />);
 
     await user.click(screen.getByRole('button', { name: 'Évaluer' }));
 
@@ -65,7 +65,7 @@ describe('GridInputForm', () => {
 
   it('seeds the fields from initialGrid', () => {
     render(
-      <GridInputForm onSubmit={vi.fn()} submitLabel="Évaluer" initialGrid={{ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }} />,
+      <GridForm onSubmit={vi.fn()} submitLabel="Évaluer" initialGrid={{ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }} />,
     );
 
     expect(screen.getByTestId('number-input-0')).toHaveValue('3');

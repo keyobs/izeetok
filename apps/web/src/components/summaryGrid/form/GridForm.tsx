@@ -1,27 +1,21 @@
-import type { Grid } from '../../analysis/grid/Grid.ts';
-import type { FieldValidity } from './useGridInput.ts';
+import styles from './GridForm.module.scss';
+import type { Grid } from '../../../analysis/grid/Grid.ts';
 import { useGridInput } from './useGridInput.ts';
-import styles from './GridInputForm.module.scss';
+import GridInput from './GridInput.tsx';
 
-interface GridInputFormProps {
+interface GridFormProps {
   onSubmit: (grid: Grid) => void;
   submitLabel: string;
   submitButtonTestId?: string;
   initialGrid?: Grid | null;
 }
 
-const validityClassName = (validity: FieldValidity): string => {
-  if (validity === 'valid') return styles.inputValid;
-  if (validity === 'invalid') return styles.inputInvalid;
-  return '';
-};
-
-const GridInputForm = ({
+const GridForm = ({
   onSubmit,
   submitLabel,
   submitButtonTestId = 'evaluate-button',
   initialGrid = null,
-}: GridInputFormProps) => {
+}: GridFormProps) => {
   const {
     numberInputs,
     starInputs,
@@ -53,52 +47,42 @@ const GridInputForm = ({
         <fieldset>
           <legend>Numéros (1-50)</legend>
           {numberInputs.map((value, index) => (
-            <input
+            <GridInput
               key={`number-${index}`}
-              ref={(element) => {
-                numberFieldRefs.current[index] = element;
-              }}
-              className={`${styles.numberInput} ${validityClassName(numberValidities[index])} ${fadedNumberIndex === index ? styles.inputFaded : ''}`}
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={2}
-              autoComplete="off"
+              ref={(element) => { numberFieldRefs.current[index] = element; }}
               value={value}
+              validity={numberValidities[index]}
+              faded={fadedNumberIndex === index}
+              variant="number"
+              aria-label={`Numéro ${index + 1}`}
+              data-testid={`number-input-${index}`}
               onChange={handleNumberChange(index)}
               onFocus={handleNumberFocus(index)}
               onBlur={handleNumberBlur(index)}
               onClick={handleNumberClick(index)}
               onMouseDown={handleNumberClick(index)}
               onKeyDown={handleNumberKeyDown(index)}
-              data-testid={`number-input-${index}`}
-              aria-label={`Numéro ${index + 1}`}
             />
           ))}
         </fieldset>
         <fieldset>
           <legend>Étoiles (1-12)</legend>
           {starInputs.map((value, index) => (
-            <input
+            <GridInput
               key={`star-${index}`}
-              ref={(element) => {
-                starFieldRefs.current[index] = element;
-              }}
-              className={`${styles.numberInput} ${styles.starInput} ${validityClassName(starValidities[index])} ${fadedStarIndex === index ? styles.inputFaded : ''}`}
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={2}
-              autoComplete="off"
+              ref={(element) => { starFieldRefs.current[index] = element; }}
               value={value}
+              validity={starValidities[index]}
+              faded={fadedStarIndex === index}
+              variant="star"
+              aria-label={`Étoile ${index + 1}`}
+              data-testid={`star-input-${index}`}
               onChange={handleStarChange(index)}
               onFocus={handleStarFocus(index)}
               onBlur={handleStarBlur(index)}
               onClick={handleStarClick(index)}
               onMouseDown={handleStarClick(index)}
               onKeyDown={handleStarKeyDown(index)}
-              data-testid={`star-input-${index}`}
-              aria-label={`Étoile ${index + 1}`}
             />
           ))}
         </fieldset>
@@ -116,4 +100,4 @@ const GridInputForm = ({
   );
 };
 
-export default GridInputForm;
+export default GridForm;

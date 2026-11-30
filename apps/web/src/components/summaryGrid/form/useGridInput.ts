@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { ChangeEvent, FocusEvent, KeyboardEvent, MouseEvent, MutableRefObject } from 'react';
-import type { Grid } from '../../analysis/grid/Grid.ts';
-import { parseGrid } from '../../analysis/grid/Grid.ts';
+import type { Grid } from '../../../analysis/grid/Grid.ts';
+import { parseGrid } from '../../../analysis/grid/Grid.ts';
 
 const NUMBER_MIN = 1;
 const NUMBER_MAX = 50;

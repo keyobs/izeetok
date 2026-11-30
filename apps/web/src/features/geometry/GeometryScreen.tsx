@@ -13,7 +13,7 @@ import Bubble from '../../components/bubble/Bubble.tsx';
 import NumberChain from '../../components/bubble/NumberChain.tsx';
 import ChartLegend from '../../components/chartLegend/ChartLegend.tsx';
 import DataLoadError from '../../components/dataLoadError/DataLoadError.tsx';
-import GridInputForm from '../../components/gridInput/GridInputForm.tsx';
+import GridForm from '../../components/summaryGrid/form/GridForm.tsx';
 import { VARIATION_LABELS } from '../../analysis/variationLabels.ts';
 import type { GeometryPageViewModel, ReferenceSource } from './useGeometryPage.ts';
 import { SOURCE_HINTS, SOURCE_LABELS } from './useGeometryPage.ts';
@@ -80,7 +80,7 @@ const GeometryScreen = ({
     <p className={styles.sourceHint}>{SOURCE_HINTS[source]}</p>
 
     {source === 'custom' && (
-      <GridInputForm
+      <GridForm
         onSubmit={onCustomGridSubmit}
         submitLabel="Analyser cette grille"
         submitButtonTestId="custom-grid-submit"
