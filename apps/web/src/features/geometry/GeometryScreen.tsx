@@ -12,6 +12,7 @@ import {
 import Bubble from '../../components/bubble/Bubble.tsx';
 import NumberChain from '../../components/bubble/NumberChain.tsx';
 import ChartLegend from '../../components/chartLegend/ChartLegend.tsx';
+import ScatterPoints from '../../components/scatterPoints/ScatterPoints.tsx';
 import DataLoadError from '../../components/dataLoadError/DataLoadError.tsx';
 import GridForm from '../../components/summaryGrid/form/GridForm.tsx';
 import { VARIATION_LABELS } from '../../analysis/variationLabels.ts';
@@ -19,6 +20,7 @@ import type { GeometryPageViewModel, ReferenceSource } from './useGeometryPage.t
 import { SOURCE_HINTS, SOURCE_LABELS } from './useGeometryPage.ts';
 import HighlightDot from './HighlightDot.tsx';
 import DecadeBar from './DecadeBar.tsx';
+import GeometrySkeleton from './GeometrySkeleton.tsx';
 import styles from './GeometryPage.module.scss';
 
 const NEIGHBOR_COUNT = 10;
@@ -53,8 +55,7 @@ const GeometryScreen = ({
       sert seulement à comparer une forme à des formes déjà observées.
     </p>
 
-    {isLoading && <p>Chargement...</p>}
-    {isDrawsError && <DataLoadError onRetry={onRetryDraws} />}
+    {isDrawsError && <DataLoadError onRetry={onRetryDraws} message="Impossible de charger ou de calculer la géométrie." />}
 
     <div className={styles.sourceSelector} role="radiogroup" aria-label="Grille de référence">
       {(Object.keys(SOURCE_LABELS) as ReferenceSource[]).map((candidate) => (
@@ -110,7 +111,9 @@ const GeometryScreen = ({
       )
     )}
 
-    {hasEntries && (
+    {isLoading && <GeometrySkeleton />}
+    {!isLoading && !isDrawsError && !hasEntries && <p role="status" data-testid="geometry-empty">Aucun tirage disponible.</p>}
+    {!isLoading && !isDrawsError && hasEntries && (
       <>
         <section className={styles.section} data-testid="scatter-sum-amplitude">
           <h2>Somme × Amplitude</h2>
@@ -121,12 +124,13 @@ const GeometryScreen = ({
             la suite.
           </p>
           <ResponsiveContainer width="100%" height={300}>
-            <ScatterChart>
+            <ScatterChart data={sumAmplitudeData}>
               <CartesianGrid />
-              <XAxis dataKey="sum" name="Somme" type="number" />
-              <YAxis dataKey="range" name="Amplitude" type="number" />
+              <XAxis dataKey="sum" name="Somme" type="number" includeHidden />
+              <YAxis dataKey="range" name="Amplitude" type="number" includeHidden />
               <Tooltip />
-              <Scatter isAnimationActive={false} data={sumAmplitudeData} fill="#7c6fd1" />
+              <Scatter hide data={sumAmplitudeData} />
+              <ScatterPoints data={sumAmplitudeData} xKey="sum" yKey="range" xLabel="Somme" yLabel="Amplitude" fill="#7c6fd1" />
               <Scatter isAnimationActive={false} data={referenceSumAmplitude} shape={HighlightDot} />
             </ScatterChart>
           </ResponsiveContainer>
@@ -146,12 +150,13 @@ const GeometryScreen = ({
             l'historique, pas un signal prédictif.
           </p>
           <ResponsiveContainer width="100%" height={300}>
-            <ScatterChart>
+            <ScatterChart data={sumStdDevData}>
               <CartesianGrid />
-              <XAxis dataKey="sum" name="Somme" type="number" />
-              <YAxis dataKey="stdDev" name="Écart-type" type="number" />
+              <XAxis dataKey="sum" name="Somme" type="number" includeHidden />
+              <YAxis dataKey="stdDev" name="Écart-type" type="number" includeHidden />
               <Tooltip />
-              <Scatter isAnimationActive={false} data={sumStdDevData} fill="#4f9d8f" />
+              <Scatter hide data={sumStdDevData} />
+              <ScatterPoints data={sumStdDevData} xKey="sum" yKey="stdDev" xLabel="Somme" yLabel="Écart-type" fill="#4f9d8f" />
               <Scatter isAnimationActive={false} data={referenceSumStdDev} shape={HighlightDot} />
             </ScatterChart>
           </ResponsiveContainer>
@@ -177,7 +182,7 @@ const GeometryScreen = ({
               <XAxis dataKey="decade" />
               <YAxis />
               <Tooltip />
-              <Bar dataKey="count" fill="#c17b4f" shape={DecadeBar} />
+              <Bar isAnimationActive={false} dataKey="count" fill="#c17b4f" shape={DecadeBar} />
             </BarChart>
           </ResponsiveContainer>
           <ChartLegend

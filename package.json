@@ -18,6 +18,7 @@
     "test": "turbo run test",
     "test:run": "turbo run test:run",
     "test:e2e": "turbo run test:e2e",
+    "perf:navigation": "node scripts/measureNavigation.mjs",
     "release:patch": "dx-flow release patch",
     "release:minor": "dx-flow release minor",
     "release:major": "dx-flow release major",

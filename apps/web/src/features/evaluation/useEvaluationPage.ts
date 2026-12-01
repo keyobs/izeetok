@@ -1,13 +1,11 @@
-import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { Draw } from '../../analysis/draw/Draw.ts';
 import type { GridVariation } from '../../analysis/generateVariations.ts';
-import { generateVariations } from '../../analysis/generateVariations.ts';
 import { useEvaluatedGrid } from '../../providers/EvaluatedGridContext.tsx';
 import type { Grid } from '../../analysis/grid/Grid.ts';
 import type { EvaluationScores, ReadingMatrixLabel } from '../../analysis/scoring/evaluateGrid.ts';
-import { evaluateGrid } from '../../analysis/scoring/evaluateGrid.ts';
-import { findNumbersOnlyMatches } from '../../analysis/draw/findExactMatch.ts';
 import { useGridStatistics } from './useGridStatistics.ts';
+import { gridVariationsOptions } from './gridQueries.ts';
 
 export interface EvaluationVariation extends GridVariation {
   scores: EvaluationScores;
@@ -30,35 +28,25 @@ export const useEvaluationPage = (): EvaluationPageViewModel => {
   const { evaluatedGrid: grid } = useEvaluatedGrid();
 
   const {
-    history, scores, exactMatch, earliestDrawDate,
-    isHistoryLoading, isDrawsError, onRetryDraws, reading,
+    history, preparedHistory, historyRevision, scores, exactMatch, earliestDrawDate,
+    isHistoryLoading, isDrawsError, onRetryDraws, reading, numbersOnlyMatches,
   } = useGridStatistics(grid);
-
-  const variations = useMemo<EvaluationVariation[]>(
-    () =>
-      grid && history.length > 0
-        ? generateVariations(grid, history).map((variation) => ({
-            ...variation,
-            scores: evaluateGrid(variation.grid, history),
-          }))
-        : [],
-    [grid, history],
-  );
-  const numbersOnlyMatches = useMemo(
-    () => (grid && history.length > 0 && !exactMatch ? findNumbersOnlyMatches(grid, history) : []),
-    [grid, history, exactMatch],
-  );
+  const variations = useQuery(gridVariationsOptions(grid, historyRevision, preparedHistory));
+  const needsVariations = grid !== null && history.length > 0;
 
   return {
     grid,
-    isHistoryLoading,
-    isDrawsError,
-    onRetryDraws,
+    isHistoryLoading: isHistoryLoading || (needsVariations && variations.isPending),
+    isDrawsError: isDrawsError || variations.isError,
+    onRetryDraws: () => {
+      onRetryDraws();
+      if (variations.isError) void variations.refetch();
+    },
     scores,
     reading,
     exactMatch,
     numbersOnlyMatches,
     earliestDrawDate,
-    variations,
+    variations: variations.data ?? [],
   };
 };

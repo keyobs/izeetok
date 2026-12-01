@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDraws } from '../../hooks/useDraws.ts';
 import type { DiscoveryConfig, DiscoveryResult } from './discoverStructure.ts';
-import { discoverStructure } from './discoverStructure.ts';
+import { runDiscovery } from './runDiscovery.ts';
 
 const DISCOVERY_CONFIG: DiscoveryConfig = {
   kCandidates: [2, 3, 4, 5, 6, 7, 8],
@@ -26,14 +26,20 @@ export interface DiscoveryPageViewModel {
 }
 
 export const useDiscoveryPage = (): DiscoveryPageViewModel => {
-  const { draws, isLoading, isError: isDrawsError, refetch: onRetryDraws } = useDraws();
+  const { draws, preparedHistory, historyRevision, isLoading, isError: isDrawsError, refetch: onRetryDraws } = useDraws();
 
   const discoveryQuery = useQuery({
-    // Include the actual dataset so a changed history cannot reuse old results.
-    queryKey: ['discovery', DISCOVERY_CONFIG, draws],
-    queryFn: () => discoverStructure(draws, DISCOVERY_CONFIG),
-    enabled: draws.length > 0,
+    queryKey: ['analysis', 'discovery', 'v1', historyRevision, DISCOVERY_CONFIG],
+    queryFn: ({ signal }) => runDiscovery({
+      draws,
+      vectors: preparedHistory?.entries.map(({ descriptor }) => descriptor.features) ?? [],
+      config: DISCOVERY_CONFIG,
+    }, signal),
+    enabled: draws.length > 0 && preparedHistory !== null,
     staleTime: Infinity,
+    gcTime: 30 * 60 * 1000,
+    retry: false,
+    networkMode: 'always',
   });
   const discovery = discoveryQuery.data ?? null;
 
@@ -53,8 +59,8 @@ export const useDiscoveryPage = (): DiscoveryPageViewModel => {
     isLoading: isLoading || (draws.length > 0 && discoveryQuery.isPending),
     isDrawsError: isDrawsError || discoveryQuery.isError,
     onRetryDraws: () => {
-      onRetryDraws();
-      if (draws.length > 0) void discoveryQuery.refetch();
+      if (isDrawsError) onRetryDraws();
+      else if (draws.length > 0) void discoveryQuery.refetch();
     },
     discovery,
     scatterSeriesByCluster,

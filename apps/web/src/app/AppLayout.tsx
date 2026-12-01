@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 import ErrorBoundary from '../components/errorBoundary/ErrorBoundary.tsx';
 import SummaryGrid from '../components/summaryGrid/SummaryGrid.tsx';
 import { useEvaluatedGrid } from '../providers/EvaluatedGridContext.tsx';
 import styles from './AppLayout.module.scss';
 import AccountNavigation from '../features/auth/AccountNavigation.tsx';
 import { useAuth } from '../features/auth/AuthContext.ts';
+import GeometrySkeleton from '../features/geometry/GeometrySkeleton.tsx';
+import DiscoverySkeleton from '../features/discovery/DiscoverySkeleton.tsx';
 
 const NAV_ITEMS = [
   { to: '/evaluation', label: 'Évaluation' },
@@ -19,6 +21,8 @@ const AppLayout = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
   const { pathname } = useLocation();
+  const navigation = useNavigation();
+  const pendingPath = navigation.location?.pathname.replace(/\/$/, '');
   const { evaluatedGrid, setEvaluatedGrid } = useEvaluatedGrid();
   const { logoutReason } = useAuth();
 
@@ -79,7 +83,8 @@ const AppLayout = () => {
       </div>}
       <main className={styles.content} data-testid="app-content">
         <ErrorBoundary key={pathname}>
-          <Outlet />
+          {pendingPath?.endsWith('/geometry') ? <GeometrySkeleton showHeading />
+            : pendingPath?.endsWith('/discovery') ? <DiscoverySkeleton showHeading /> : <Outlet />}
         </ErrorBoundary>
       </main>
       <footer className={styles.disclaimer} data-testid="non-predictive-disclaimer">

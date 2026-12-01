@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react';
-import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, ResponsiveContainer, ScatterChart, XAxis, YAxis } from 'recharts';
 import DataLoadError from '../../components/dataLoadError/DataLoadError.tsx';
+import ScatterPoints from '../../components/scatterPoints/ScatterPoints.tsx';
 import type { DiscoveryPageViewModel } from './useDiscoveryPage.ts';
+import DiscoverySkeleton from './DiscoverySkeleton.tsx';
 import styles from './DiscoveryPage.module.scss';
 
 const CLUSTER_COLORS = ['#7dd3fc', '#fbbf6b', '#b9a3fb', '#5fe0b5', '#f2707d', '#93c5fd', '#fcd34d', '#c4b5fd'];
@@ -26,10 +28,11 @@ const DiscoveryScreen = ({
       indépendant ; toute structure détectée est comparée à cette référence.
     </p>
 
-    {isLoading && <p>Chargement...</p>}
-    {isDrawsError && <DataLoadError onRetry={onRetryDraws} />}
+    {isLoading && <DiscoverySkeleton />}
+    {isDrawsError && <DataLoadError onRetry={onRetryDraws} message="Impossible de charger ou de calculer Discovery." />}
 
-    {discovery && (
+    {!isLoading && !isDrawsError && !discovery && <p role="status" data-testid="discovery-empty">Aucun tirage disponible.</p>}
+    {!isLoading && !isDrawsError && discovery && (
       <>
         <section className={styles.section} data-testid="null-hypothesis">
           <h2>Réel vs hasard</h2>
@@ -75,13 +78,12 @@ const DiscoveryScreen = ({
             ))}
           </div>
           <ResponsiveContainer width="100%" height={420}>
-            <ScatterChart>
+            <ScatterChart data={scatterSeriesByCluster.flatMap(([, points]) => points)}>
               <CartesianGrid stroke="var(--border)" />
               <XAxis dataKey="x" name="PC1" type="number" stroke="var(--text-muted)" fontSize={12} />
               <YAxis dataKey="y" name="PC2" type="number" stroke="var(--text-muted)" fontSize={12} />
-              <Tooltip contentStyle={{ background: 'var(--surface-raised)', border: '1px solid var(--border)' }} />
               {scatterSeriesByCluster.map(([clusterId, points]) => (
-                <Scatter isAnimationActive={false} key={clusterId} data={points} fill={colorForCluster(clusterId)} />
+                <ScatterPoints key={clusterId} data={points} xKey="x" yKey="y" xLabel="PC1" yLabel="PC2" fill={colorForCluster(clusterId)} />
               ))}
             </ScatterChart>
           </ResponsiveContainer>

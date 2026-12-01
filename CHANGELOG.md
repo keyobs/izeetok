@@ -7,6 +7,25 @@ release-note generation.
 
 ## [Unreleased]
 
+### Changed
+
+- Share prepared historical features, grid statistics, variations and Geometry
+  results through TanStack Query, with content-based dataset revisions and
+  explicit cache retention.
+- Load Geometry and Discovery routes on demand with accessible skeletons, and
+  compute Discovery in a cancellable Web Worker to keep navigation responsive.
+- Render historical scatter points in lightweight SVG layers while preserving
+  every point, the chart scales, reference markers and keyboard tooltips; show
+  the Geometry histogram without a repeated entrance animation.
+
+### Added
+
+- Reproducible local navigation benchmark with `pnpm perf:navigation`.
+
+### Fixed
+
+- Prevent a laboratory backtest from starting before its history is available.
+
 ## [0.2.0] - 2026-11-30
 
 ### Changed

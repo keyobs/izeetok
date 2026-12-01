@@ -24,6 +24,7 @@ describe('LaboratoryPage', () => {
 
     renderWithProviders(<LaboratoryPage />);
 
+    await waitFor(() => expect(screen.getByTestId('run-experiment-button')).toBeEnabled());
     await user.click(screen.getByTestId('run-experiment-button'));
 
     await waitFor(() => expect(screen.getByTestId('experiment-results')).toBeInTheDocument(), { timeout: 10000 });

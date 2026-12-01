@@ -20,6 +20,7 @@ import { MONTE_CARLO_MAX, MONTE_CARLO_MIN, PERCENT_MAX, PERCENT_MIN, SEED_MAX, S
 import styles from './LaboratoryPage.module.scss';
 
 const LaboratoryScreen = ({
+  isHistoryLoading,
   isDrawsError,
   onRetryDraws,
   strategyName,
@@ -225,7 +226,7 @@ const LaboratoryScreen = ({
       </label>
 
       <p>
-        <button type="button" onClick={onRunExperiment} data-testid="run-experiment-button">
+        <button type="button" onClick={onRunExperiment} disabled={isHistoryLoading || isDrawsError} data-testid="run-experiment-button">
           Lancer le backtest
         </button>
       </p>

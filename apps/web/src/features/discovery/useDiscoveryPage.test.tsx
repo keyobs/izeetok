@@ -10,6 +10,14 @@ const wrapper = ({ children }: { children: ReactNode }) => {
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 };
 
+// jsdom has no Worker; the real worker is exercised by the browser tests.
+vi.mock('./runDiscovery.ts', () => ({
+  runDiscovery: async ({ draws, config, vectors }: import('./runDiscovery.ts').DiscoveryRequest) => {
+    const { discoverStructure } = await import('./discoverStructure.ts');
+    return discoverStructure(draws, config, vectors);
+  },
+}));
+
 describe('useDiscoveryPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

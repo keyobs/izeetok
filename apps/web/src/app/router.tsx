@@ -2,12 +2,13 @@ import { Navigate, createBrowserRouter } from 'react-router';
 import AppLayout from './AppLayout.tsx';
 import EvaluationPage from '../features/evaluation/EvaluationPage.tsx';
 import DrawsPage from '../features/draws/DrawsPage.tsx';
-import GeometryPage from '../features/geometry/GeometryPage.tsx';
+import GeometrySkeleton from '../features/geometry/GeometrySkeleton.tsx';
 import LaboratoryPage from '../features/laboratory/LaboratoryPage.tsx';
-import DiscoveryPage from '../features/discovery/DiscoveryPage.tsx';
+import DiscoverySkeleton from '../features/discovery/DiscoverySkeleton.tsx';
 import SpikePage from '../sandbox/spike/SpikePage.tsx';
 import LoginPage from '../features/auth/LoginPage.tsx';
 import AccountPage from '../features/account/AccountPage.tsx';
+import DataLoadError from '../components/dataLoadError/DataLoadError.tsx';
 
 export const router = createBrowserRouter(
   [
@@ -20,9 +21,19 @@ export const router = createBrowserRouter(
         { path: 'account', element: <AccountPage /> },
         { path: 'evaluation', element: <EvaluationPage /> },
         { path: 'draws', element: <DrawsPage /> },
-        { path: 'geometry', element: <GeometryPage /> },
+        {
+          path: 'geometry',
+          lazy: async () => ({ Component: (await import('../features/geometry/GeometryPage.tsx')).default }),
+          hydrateFallbackElement: <GeometrySkeleton showHeading />,
+          errorElement: <DataLoadError onRetry={() => window.location.reload()} message="Impossible de charger cette page." />,
+        },
         { path: 'laboratory', element: <LaboratoryPage /> },
-        { path: 'discovery', element: <DiscoveryPage /> },
+        {
+          path: 'discovery',
+          lazy: async () => ({ Component: (await import('../features/discovery/DiscoveryPage.tsx')).default }),
+          hydrateFallbackElement: <DiscoverySkeleton showHeading />,
+          errorElement: <DataLoadError onRetry={() => window.location.reload()} message="Impossible de charger cette page." />,
+        },
         { path: 'spike', element: <SpikePage /> },
       ],
     },

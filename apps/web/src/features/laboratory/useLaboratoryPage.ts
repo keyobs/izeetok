@@ -88,6 +88,7 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
   };
 
   const onRunExperiment = () => {
+    if (isHistoryLoading || isDrawsError || draws.length === 0) return;
     const clampedSeed = parseClampedInt(seed, SEED_MIN, SEED_MAX);
     const clampedTrainPercent = parseClampedInt(trainPercent, PERCENT_MIN, PERCENT_MAX);
     const clampedValidationPercent = parseClampedInt(validationPercent, PERCENT_MIN, PERCENT_MAX);

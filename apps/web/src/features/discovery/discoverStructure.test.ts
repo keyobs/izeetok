@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseFdjCsv } from '../../data/parseFdjCsv.ts';
+import { prepareHistory } from '../../analysis/draw/prepareHistory.ts';
 import { discoverStructure } from './discoverStructure.ts';
 import type { DiscoveryConfig } from './discoverStructure.ts';
 
@@ -46,7 +47,7 @@ describe('discoverStructure', () => {
 
   it('is reproducible for the same seed and config', () => {
     const a = discoverStructure(draws, CONFIG);
-    const b = discoverStructure(draws, CONFIG);
+    const b = discoverStructure(draws, CONFIG, prepareHistory(draws).entries.map(({ descriptor }) => descriptor.features));
 
     expect(a).toEqual(b);
   });

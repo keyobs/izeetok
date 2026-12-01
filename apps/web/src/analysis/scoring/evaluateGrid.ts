@@ -1,10 +1,11 @@
 import type { Draw } from '../draw/Draw.ts';
 import type { Grid } from '../grid/Grid.ts';
-import { extractFeatures } from '../features/FeatureExtractor.ts';
 import { buildGeometryDescriptor } from '../geometry/GeometryDescriptor.ts';
 import { computeGeometryDistance } from '../geometry/GeometryDistance.ts';
 import { findNearestNeighbors } from '../geometry/nearestNeighbors.ts';
-import { TEMPORAL_WINDOWS, filterByWindow, latestDrawDate } from './TemporalWindow.ts';
+import type { PreparedHistory } from '../draw/prepareHistory.ts';
+import { prepareHistory } from '../draw/prepareHistory.ts';
+import { parseGrid } from '../grid/Grid.ts';
 
 export interface ScoreFactor {
   label: string;
@@ -41,19 +42,19 @@ const percentileRank = (value: number, population: number[]): number =>
 
 const toScoreValue = (ratio: number): number => Math.round(100 * Math.min(Math.max(ratio, 0), 1));
 
-export const evaluateGrid = (grid: Grid, history: Draw[]): EvaluationScores => {
-  const descriptor = buildGeometryDescriptor(grid);
-  const historyEntries = history.map((draw) => ({
-    item: draw,
-    descriptor: buildGeometryDescriptor({ numbers: draw.numbers, stars: draw.stars }),
-  }));
+export const evaluateGrid = (grid: Grid, history: Draw[]): EvaluationScores =>
+  evaluatePreparedGrid(grid, prepareHistory(history));
+
+export const evaluatePreparedGrid = (grid: Grid, prepared: PreparedHistory): EvaluationScores => {
+  const descriptor = buildGeometryDescriptor(parseGrid(grid));
+  const { draws: history, entries: historyEntries } = prepared;
 
   const neighbors = findNearestNeighbors(descriptor, historyEntries, NEIGHBOR_SAMPLE_SIZE);
   const neighborDistances = neighbors.map((neighbor) => neighbor.distance);
   const meanNeighborDistance = mean(neighborDistances);
 
-  const historySums = historyEntries.map(({ descriptor: entry }) => entry.sum);
-  const historyRanges = historyEntries.map(({ descriptor: entry }) => entry.range);
+  const historySums = prepared.sums;
+  const historyRanges = prepared.ranges;
   const sameDecadeSignatureCount = historyEntries.filter(({ descriptor: entry }) =>
     entry.decadeBuckets.every((count, index) => count === descriptor.decadeBuckets[index]),
   ).length;
@@ -78,7 +79,7 @@ export const evaluateGrid = (grid: Grid, history: Draw[]): EvaluationScores => {
     ],
   };
 
-  const features = extractFeatures(grid).values;
+  const features = descriptor.features.values;
   const humanPatternRatio =
     0.25 * Math.min(features.consecutivePairsCount / 4, 1) +
     0.25 * Math.min(features.sameUnitsPairsCount / 10, 1) +
@@ -95,17 +96,11 @@ export const evaluateGrid = (grid: Grid, history: Draw[]): EvaluationScores => {
     ],
   };
 
-  const referenceDate = latestDrawDate(history);
-  const windowFactors = TEMPORAL_WINDOWS.map((window) => {
-    const windowDraws = filterByWindow(history, window, referenceDate);
-    const windowDistances = windowDraws.map(
-      (draw) =>
-        computeGeometryDistance(
-          descriptor,
-          buildGeometryDescriptor({ numbers: draw.numbers, stars: draw.stars }),
-        ).total,
+  const windowFactors = prepared.windows.map(({ label, entries }) => {
+    const windowDistances = entries.map(({ descriptor: candidate }) =>
+      computeGeometryDistance(descriptor, candidate).total,
     );
-    return { label: `window_${window}`, value: toScoreValue(1 - mean(windowDistances)) };
+    return { label, value: toScoreValue(1 - mean(windowDistances)) };
   });
 
   const temporal: Score = {

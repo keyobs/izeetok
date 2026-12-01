@@ -43,6 +43,7 @@ if that version is not installed locally.
 | `pnpm lint` / `pnpm lint:fix` | Lint (oxlint) |
 | `pnpm test` / `pnpm test:run` | Unit tests (Vitest) |
 | `pnpm test:e2e` | E2E tests (Playwright) |
+| `pnpm perf:navigation` | Local Geometry/Discovery navigation benchmark (server already running) |
 | `pnpm release:patch/minor/major` | Version bump (dx-flow) |
 
 Run these commands from the repository root. Turborepo orchestrates the workspace
@@ -262,6 +263,27 @@ apps/web/src/
   components/     generic reusable components, no business logic
   testing/        cross-cutting test tooling
 ```
+
+Draw loading prepares shared historical features and a SHA-256 dataset revision.
+TanStack Query shares grid statistics, variations and Geometry results across
+consumers and route remounts. Inactive historical and Discovery queries are
+retained for 30 minutes; inactive per-grid results for 10 minutes. Results remain
+fresh for the same inputs until eviction, explicit invalidation or session cache
+cleanup; they are not persisted across browser reloads.
+
+Geometry and Discovery load through lazy routes with accessible skeletons.
+Discovery runs in a cancellable browser Worker using the prepared historical
+features. Calculations still run client-side; moving shared models to the API
+requires agreeing on the CSV/PostgreSQL dataset contract first.
+
+To measure navigation, start the web server or serve a production build, then run
+`PERF_URL=http://127.0.0.1:5186/evaluation pnpm perf:navigation`.
+The benchmark uses installed Chrome by default; `PERF_CHROMIUM_PATH` can select
+another executable and `PERF_RUNS` controls repetitions (default: 3). It mocks API
+calls with 401, seeds a fixed grid in an isolated browser context, and waits for
+the scatter points and results plus two frames. Its output includes medians,
+ranges, browser version, dataset hash and main-thread long tasks. It does not
+measure a real authenticated session or wait for summary-gauge animations.
 
 
 ## Claude Code & agents

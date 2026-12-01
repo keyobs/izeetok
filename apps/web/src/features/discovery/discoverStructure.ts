@@ -111,8 +111,10 @@ const buildFamilies = (
  * ADR-0002 spike's stubbed 0/0/undefined/[] placeholders. Also runs the
  * same pipeline on a synthetic null-hypothesis dataset for comparison.
  */
-export const discoverStructure = (draws: Draw[], config: DiscoveryConfig): DiscoveryResult => {
-  const vectors = draws.map((draw) => extractFeatures({ numbers: draw.numbers, stars: draw.stars }));
+export const discoverStructure = (
+  draws: Draw[], config: DiscoveryConfig,
+  vectors: FeatureVector[] = draws.map((draw) => extractFeatures({ numbers: draw.numbers, stars: draw.stars })),
+): DiscoveryResult => {
   const normalization = fitNormalization(vectors);
   const normalizedRows = applyNormalization(vectors, normalization);
   const pca = reduceDimensionsPca(normalizedRows, normalization.featureKeys);

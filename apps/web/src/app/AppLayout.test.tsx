@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthContext } from '../features/auth/AuthContext.ts';
 import { anonymousAuth } from '../testing/authFixtures.ts';
@@ -12,14 +12,13 @@ const STORAGE_KEY = 'izeetok:evaluated-grid';
 
 const renderLayout = (path = '/') => {
   const client = new QueryClient();
+  const router = createMemoryRouter([{ path: '*', element: <AppLayout /> }], { initialEntries: [path] });
   return render(
     <QueryClientProvider client={client}>
       <AuthContext.Provider value={anonymousAuth}>
-        <MemoryRouter initialEntries={[path]}>
-          <EvaluatedGridProvider>
-            <AppLayout />
-          </EvaluatedGridProvider>
-        </MemoryRouter>
+        <EvaluatedGridProvider>
+          <RouterProvider router={router} />
+        </EvaluatedGridProvider>
       </AuthContext.Provider>
     </QueryClientProvider>,
   );

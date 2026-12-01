@@ -2,7 +2,116 @@
 
 Date : 30 novembre 2026. Branche : `feat/account-page`.
 
-## Objectif de la prochaine conversation
+## État au 1er décembre 2026 — `feat/improve-perfs`
+
+Le plan frontend est implémenté sur cette branche. L’utilisateur confirme le
+1er décembre que les performances de navigation sont nettement meilleures.
+La migration des calculs backend reste à définir : l’API et le frontend ne
+partagent pas encore un contrat de version d’historique CSV/PostgreSQL.
+Zustand n’a pas été ajouté : le contexte de grille existant et TanStack Query
+couvrent le besoin actuel.
+
+Changements effectifs :
+
+- `analysis/draw/prepareHistory.ts` prépare les descripteurs, features, populations
+  et fenêtres temporelles uniquement à partir de l’historique fourni.
+  `evaluateGrid` conserve son API ; `evaluatePreparedGrid` réutilise ces données
+  et les features de la grille sans répéter les extractions dans chaque fenêtre.
+- `data/createDrawDataset.ts` et `hooks/useDraws.ts` préparent le dataset une fois
+  au chargement du CSV et calculent son SHA-256 sur tout son contenu et son ordre.
+  Une correction d’un ancien tirage produit une autre révision.
+- `features/evaluation/gridQueries.ts`, `useGridStatistics.ts` et
+  `useEvaluationPage.ts` partagent les scores, correspondances et variations
+  entre consommateurs et remontages. La clé de grille est canonique ; elle
+  inclut aussi révision de dataset et version du calcul.
+- `features/geometry/geometryQueries.ts` et `useGeometryPage.ts` séparent les
+  agrégats historiques et les résultats de la grille de référence. L’exclusion
+  du dernier tirage de ses propres voisins figure dans la clé du résultat.
+- `features/discovery/useDiscoveryPage.ts`, `runDiscovery.ts`,
+  `discovery.worker.ts` et `discoverStructure.ts` utilisent les features préparées
+  et exécutent le pipeline dans un Worker. Annulation, erreurs, libération du
+  Worker et réessai sont gérés ; un résultat terminé reste en cache au retour.
+  StrictMode peut annuler le premier montage et démarrer un autre Worker en dev.
+- Les requêtes historiques/Discovery restent fraîches pour des entrées identiques
+  avec une rétention inactive de 30 minutes ; les requêtes propres à une grille
+  ont une rétention inactive de 10 minutes. Il n’y a pas de persistance navigateur
+  des résultats. Le nettoyage de session `queryClient.clear()` est conservé.
+- `app/router.tsx`, `AppLayout.tsx`, les deux `Screen`, `GeometrySkeleton.tsx`,
+  `DiscoverySkeleton.tsx` et `components/skeleton/` couvrent séparément le
+  chargement des routes et celui des résultats. Utilisation de `route.lazy` et
+  de l’état du routeur : l’essai avec React `lazy`/`Suspense` ajoutait une attente
+  de révélation du fallback lors du premier passage dans ces mesures locales.
+- Le rendu Recharts des points dominait encore les retours après ajout du cache.
+  `components/scatterPoints/ScatterPoints.tsx` utilise les échelles publiques
+  Recharts et une couche SVG simple, sans arbre de composants et souscription au
+  store par point. Tous les points sont conservés, avec couleurs, repère de
+  référence et tooltips souris/clavier. Aucun `SpatialEmbedding` n’est recalculé
+  par la vue. L’histogramme Géométrie s’affiche sans animation d’entrée ; les
+  animations du résumé de grille restent inchangées.
+- `components/dataLoadError/DataLoadError.tsx` accepte un message propre au
+  chargement de page ou au calcul. Le bouton Laboratoire et son handler attendent
+  les données, pour empêcher un backtest sur l’historique encore vide pendant
+  le chargement asynchrone du dataset.
+- Tests adaptés/ajoutés pour le cache partagé, grilles réordonnées, révisions de
+  dataset, scores de référence, fenêtres historiques, seeds, Worker, layout et
+  chargement. `e2e/analysis-navigation.spec.ts` couvre le vrai Worker, son réessai,
+  la navigation pendant le chargement, la réutilisation au retour et les points
+  consultables au clavier. README et changelog décrivent le comportement livré.
+
+### Comparaison reproductible en production locale
+
+`scripts/measureNavigation.mjs` et `pnpm perf:navigation` remplacent le script
+exploratoire éphémère. Le commit de départ `18dc05c` a été reconstruit dans un
+dossier temporaire et comparé séquentiellement au build modifié, avec le même
+script et Chromium 149.0.7827.55, viewport 1366 × 900, 710 tirages et grille
+`[3,7,19,31,42]` / `[2,9]`. Vérifier la version exacte du navigateur dans les
+sorties JSON avant de réutiliser cette comparaison.
+
+Trois contextes neufs, chacun parcourant Geometry → Discovery → Geometry →
+Discovery après Évaluation. Chronométrage dans le navigateur, du clic programmatique
+jusqu’aux résultats et à tous les points des nuages, puis deux frames. API simulée
+avec 401 ; les animations des jauges et, pour l’ancien build, de l’histogramme ne
+sont pas attendues. Ce petit échantillon ne constitue pas un engagement de latence.
+
+| Navigation | Avant : médiane (min–max) | Après : médiane (min–max) |
+| --- | ---: | ---: |
+| Géométrie, première ouverture | 290 ms (288–332) | 202 ms (169–216) |
+| Géométrie, retour | 182 ms (181–198) | 99 ms (82–132) |
+| Discovery, première ouverture | 531 ms (530–531) | 548 ms (531–565) |
+| Discovery, retour | 115 ms (115–115) | 49 ms (49–64) |
+
+La première ouverture Discovery n’est pas accélérée sur cette mesure : le
+chargement et le démarrage du Worker ont un coût. En revanche, aucun long task
+du thread principal n’a été observé pour ses navigations après modification,
+contre un blocage de calcul d’environ 410 ms à la première ouverture avant.
+Géométrie conserve des tâches longues de rendu : l’amélioration ne signifie pas
+leur disparition. Le bundle principal dépasse encore 500 ko.
+
+Commande reproductible, serveur déjà lancé :
+
+```sh
+PERF_URL=http://127.0.0.1:5187/evaluation pnpm perf:navigation
+```
+
+Chrome installé est utilisé par défaut. `PERF_CHROMIUM_PATH` permet de choisir
+un exécutable ; `PERF_RUNS` règle les répétitions. Les fichiers de cette session
+sont dans `/tmp/izeetok-perf-comparison-before.json` et
+`/tmp/izeetok-perf-comparison-after.json` et peuvent disparaître. Le script suppose
+que le serveur mesuré utilise le CSV committé du checkout courant. Aucun profil
+CPU détaillé ni profil React DevTools n’a été réalisé dans cette passe.
+
+### Vérifications de cette implémentation
+
+- `pnpm check`, `pnpm lint`, `pnpm build` et `git diff --check` réussis sous Node 26.
+- `pnpm test:run` : API 42/42 ; frontend 232 réussis et 1 échec préexistant dans
+  `features/account/AccountPage.test.tsx:42` (attend encore l’e-mail désactivé).
+  Cet échec est aussi reproduit en exécutant le test sur le commit de départ,
+  dans la copie temporaire. Aucun code Compte n’a été modifié.
+- `pnpm test:e2e` : 8/8 réussis. Vérifications visuelles desktop/mobile à 1366 et
+  390 px : pas de débordement horizontal ni d’erreur navigateur observée.
+- Tests d’intégration PostgreSQL non exécutés : aucun changement API/base.
+
+## Objectif initial du 30 novembre 2026
 
 L’utilisateur constate que la navigation entre onglets est devenue très lente en
 local après les évolutions récentes. Le diagnostic reste ouvert : les premières
@@ -136,13 +245,14 @@ entièrement rendus. Ne pas la réutiliser comme mesure utilisateur.
 - Vérifier invalidation et consommation mémoire du cache Discovery avec un autre
   historique et avec une session réelle.
 
-## Plan proposé le 30 novembre 2026 — non implémenté
+## Plan initial proposé le 30 novembre 2026
 
 Périmètre prioritaire : Geometry et Discovery, avec mutualisation des statistiques
 du résumé de grille. L’utilisateur retient TanStack Query pour partager les
 résultats et demande d’examiner leur exécution côté backend. Les étapes ci-dessous
-sont des propositions ; aucune migration des calculs vers l’API n’est décidée ou
-réalisée à ce stade.
+sont la proposition initiale ; leur implémentation frontend et les ajustements
+mesurés sont décrits en tête du document. Aucune migration des calculs vers l’API
+n’est réalisée à ce stade.
 
 ### 1. Mesurer avant de modifier
 
@@ -273,10 +383,10 @@ utilisable pendant les traitements. Les gains chiffrés restent à mesurer.
 
 Pour l’implémentation, prévoir `pnpm check`, `pnpm lint`, `pnpm test:run`,
 `pnpm build` et les parcours E2E pertinents, en respectant toute consigne utilisateur
-encore applicable sur l’exécution des tests. Cette mise à jour documentaire seule
-ne nécessite pas de build et n’atteste aucun nouveau contrôle applicatif.
+encore applicable sur l’exécution des tests. La préparation initiale de ce plan
+était documentaire ; les contrôles réalisés ensuite figurent en tête du document.
 
-## Vérifications et environnement
+## Vérifications initiales et environnement du 30 novembre 2026
 
 `pnpm check`, `pnpm lint`, `pnpm build` et `git diff --check` ont réussi après les
 changements. Les hooks des commits exécutent lint-staged/oxlint, TypeScript et
