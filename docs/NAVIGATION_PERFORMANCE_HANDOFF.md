@@ -2,7 +2,67 @@
 
 Date : 30 novembre 2026. Branche : `feat/account-page`.
 
-## État au 1er décembre 2026 — `feat/improve-perfs`
+## État courant — catalogue et évaluations backend, 1er décembre 2026
+
+Sur `feat/improve-perfs`, après le commit frontend `56815bf`, l’utilisateur a
+validé l’alimentation PostgreSQL depuis le CSV puis par les grilles analysées.
+Ces changements sont livrés dans `5018e6f` (schéma et migration) et `2565b56`
+(calculs partagés, API et intégration frontend), sans push. Le CSV utilisateur
+modifié reste préservé ; ses 712 tirages ont été
+importés localement, sans modification de ce fichier par l’agent.
+
+- `Draw` reste exclusivement l’historique officiel. La commande explicite
+  `pnpm db:import-draws` importe les ajouts/corrections du CSV en transaction,
+  conserve les tirages absents du fichier, initialise leurs grilles dans le
+  catalogue, puis publie un `OfficialHistorySnapshot` immuable et versionné.
+  Un second import du même fichier a produit 0 insertion et 0 modification,
+  avec la même révision. Aucun import ni migration n’a lieu pendant un build.
+- La migration `20261201160000_add_grid_evaluation_catalogue` ajoute `Grid`,
+  `OfficialHistorySnapshot` et `GridEvaluation`. Les contraintes SQL garantissent
+  les grilles canoniques, l’unicité des évaluations par grille/historique/version
+  et au plus un historique courant. La migration est appliquée à la base locale
+  et à une base de test distincte.
+- Le catalogue conserve les features/descripteurs intrinsèques par version ; les
+  évaluations persistent scores, correspondances, variations et voisins. Les
+  verrous transactionnels PostgreSQL dédupliquent les calculs concurrents entre
+  processus. Les grilles testées ne deviennent ni des tirages officiels ni des
+  favoris `SavedGrid`/participations `GridPlay`.
+- Les analyses publiques n’enregistrent pas l’identité des visiteurs ni un journal
+  personnel. Les données se dédupliquent par numéros et étoiles triés. Les anciens
+  résultats restent liés à leur historique d’origine après correction/import.
+- Les fonctions pures nécessaires à l’évaluation et le parsing CSV ont été déplacés
+  vers `packages/analysis/`, consommé par l’API et le frontend ; les imports des
+  consommateurs/tests ont été adaptés. Backtests et pipeline Discovery restent
+  purs dans le frontend. `CONTEXT.md` précise les objets du domaine.
+- `GET /analysis/history` fournit la totalité de l’historique et sa révision ;
+  `POST /analysis/evaluations` valide les entrées, vérifie l’Origin et limite les
+  requêtes. Il renvoie 409 si la révision demandée est obsolète et 503 si l’import
+  n’a pas encore initialisé l’historique. Il n’existe pas de route publique d’import.
+- `data/analysisApi.ts`, `useDraws.ts`, les requêtes/hook d’évaluation et les
+  requêtes Géométrie utilisent ce contrat. Le frontend ne lit plus le CSV pour
+  son historique courant et n’utilise aucun fallback silencieux. Il revalide
+  l’historique après une minute, ou immédiatement sur 409, puis recalcule sous
+  la bonne clé. TanStack Query partage toujours les réponses entre consommateurs.
+- Le calcul des scores, variations et voisins est côté API. Le modèle Discovery
+  reste dans son Worker navigateur, sur le même snapshot officiel ; sa migration
+  serveur n’est pas incluse dans cette étape de catalogue et d’alimentation.
+- Le benchmark utilise désormais la vraie API d’analyse et son historique. Seuls
+  les appels d’authentification sont simulés avec 401. Il faut lancer et alimenter
+  le backend avant de le lancer ; les anciennes mesures ci-dessous documentent
+  la phase frontend/CSV et ne constituent pas une comparaison de ce nouveau flux.
+
+Vérifications de cette étape : TypeScript, lint et build réussis ; 44 tests API
+unitaires réussis ; 233 tests frontend réussis et le même échec Compte préexistant
+sur l’e-mail activé ; 8 E2E réussis avec fixtures du contrat API. Les 4 tests
+d’intégration PostgreSQL réussissent sur `izeetok_test`, dont import idempotent,
+concurrence entre deux services, correction d’un tirage, refus d’une révision
+obsolète et rollback d’une contrainte SQL après un début d’écriture.
+Deux contextes Chromium indépendants ont aussi parcouru la vraie API/base locale :
+une seule ligne de catalogue et d’évaluation pour la grille de contrôle, avec
+Géométrie et Discovery accessibles sans erreur navigateur. La base locale comptait
+712 tirages, 713 grilles uniques et 1 évaluation après ce contrôle.
+
+## Étape frontend initiale au 1er décembre 2026 — `feat/improve-perfs`
 
 Le plan frontend est implémenté sur cette branche. L’utilisateur confirme le
 1er décembre que les performances de navigation sont nettement meilleures.

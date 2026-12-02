@@ -17,8 +17,10 @@ recharts, three.js/@react-three
 pnpm workspaces + Turborepo.
 
 React frontend, Fastify API and PostgreSQL accessed through Prisma.
-The frontend currently still uses the committed CSV dataset and localStorage;
-the new API provides read-only draw endpoints independently.
+The CSV initializes the official history in PostgreSQL. The frontend reads the
+versioned history and grid evaluations through the API; localStorage keeps only
+the last chosen grid. Official draws, shared grid calculations and personal saved
+grids are separate data.
 
 ## Getting started
 
@@ -27,6 +29,7 @@ nvm use
 pnpm install
 docker compose up -d --wait
 pnpm --filter @izeetok/database db:deploy
+pnpm db:import-draws
 pnpm dev
 ```
 
@@ -44,6 +47,7 @@ if that version is not installed locally.
 | `pnpm test` / `pnpm test:run` | Unit tests (Vitest) |
 | `pnpm test:e2e` | E2E tests (Playwright) |
 | `pnpm perf:navigation` | Local Geometry/Discovery navigation benchmark (server already running) |
+| `pnpm db:import-draws` | Import/update official CSV draws and publish a versioned history |
 | `pnpm release:patch/minor/major` | Version bump (dx-flow) |
 
 Run these commands from the repository root. Turborepo orchestrates the workspace
@@ -91,6 +95,8 @@ trusted origin until configured. Set `HOST=0.0.0.0` when hosting in a container.
 | `GET /draws` | Newest first; `limit` (1–100, default 50), `offset`, inclusive `from`/`to` dates |
 | `GET /draws/latest` | Latest official draw, or 404 if history is empty |
 | `GET /draws/:id` | Draw by official ID, or 404 |
+| `GET /analysis/history` | Complete official history with its SHA-256 revision, or 503 before import |
+| `POST /analysis/evaluations` | Validate a grid, reuse or persist its analysis for the requested official-history revision |
 | `POST /users` | Admin: create a user profile (201) |
 | `GET /users` | Admin: paginated user list (`limit`, `offset`) |
 | `GET /users/:id` | Admin: read a user profile |
@@ -109,7 +115,32 @@ trusted origin until configured. Set `HOST=0.0.0.0` when hosting in a container.
 
 Dates use `YYYY-MM-DD`. Draw responses contain `id`, `date`, `numbers`, `stars`,
 `source` and `jackpot` (decimal string in euros, or null). Lists return
-`{ items, limit, offset }`. No draw import route exists yet.
+`{ items, limit, offset }`. Official imports use the explicit CLI command, not a
+public write endpoint. Importing the same CSV twice does not duplicate draws or
+change the history revision. Rows missing from an imported CSV are preserved.
+
+`pnpm db:import-draws` builds the API dependencies, then imports the committed CSV.
+To import another official CSV after building, use
+`pnpm --filter @izeetok/api import:draws /path/to/official.csv`.
+The import validates the entire file, updates `Draw` and the intrinsic `Grid`
+catalogue transactionally, and publishes one immutable `OfficialHistorySnapshot`.
+It records counts/status in `ImportRun`; failed transactions keep the previous
+official history. Builds never apply migrations or import data.
+
+Analysis history is ordered newest first, then by official ID. Its revision covers
+the analysis fields of every official draw, including corrections to older draws.
+`POST /analysis/evaluations` accepts only `numbers`, `stars` and `historyRevision`;
+numbers and stars are canonicalized. A changed revision returns 409 and the
+frontend reloads the history. The route requires a trusted Origin and is rate
+limited, but does not require an account: its catalogue stores unique grids and
+shared results without visitor identities or a personal activity log.
+
+`Grid` stores intrinsic geometry/features once per feature version.
+`GridEvaluation` stores descriptive results, variations and nearest neighbors,
+unique per canonical grid, official-history revision and algorithm version.
+Database locks deduplicate concurrent evaluations across API instances. Old
+evaluations remain tied to their original immutable history. These tables do not
+write to `Draw` or create a `SavedGrid`/`GridPlay` for a user.
 
 Administrative `/users` and `/users/:id` routes require an unexpired, non-revoked
 `AuthSession` for a user whose current `isAdmin` value is true. `/users/me` uses
@@ -243,6 +274,7 @@ The repository is a pnpm workspace orchestrated by Turborepo:
 apps/web/             React SPA, Vite, unit tests and E2E tests
 apps/api/             Fastify server, draw routes and HTTP tests
 packages/database/    Prisma models, migrations and shared database client
+packages/analysis/    Shared pure grid, feature, geometry, evaluation and CSV logic
 scripts/              Repository tooling and deployment manifest generation
 package.json          Shared tooling and workspace commands
 pnpm-workspace.yaml   apps/* and packages/* workspace discovery
@@ -257,32 +289,42 @@ The mathematical domain stays pure TypeScript, decoupled from React:
 ```
 apps/web/src/
   app/            router, layout, config (queryClient...)
-  analysis/       pure scientific logic — Grid, Draw, features, geometry, scoring, backtest...
-  data/           data access — CSV, repositories, parsing
+  analysis/       pure discovery/backtest logic and scientific tests
+  data/           API access, runtime response validation, history preparation
   features/       evaluation, geometry, draws, laboratory, discovery
   components/     generic reusable components, no business logic
   testing/        cross-cutting test tooling
 ```
 
-Draw loading prepares shared historical features and a SHA-256 dataset revision.
+`packages/analysis/src/` contains the pure grid, feature, geometry, evaluation and
+official CSV parsing functions shared by the API and frontend. Changes to this
+package require rebuilding it before a direct workspace command; `pnpm dev` and
+root checks build dependencies through Turbo.
+
+Draw loading uses the API's official-history revision and prepares features for
+the client views and Discovery Worker.
 TanStack Query shares grid statistics, variations and Geometry results across
 consumers and route remounts. Inactive historical and Discovery queries are
-retained for 30 minutes; inactive per-grid results for 10 minutes. Results remain
-fresh for the same inputs until eviction, explicit invalidation or session cache
-cleanup; they are not persisted across browser reloads.
+retained for 30 minutes; inactive per-grid results for 10 minutes. Official history
+becomes stale after one minute so focus/remount can discover imports. Evaluation
+results remain fresh for the same versioned inputs until eviction, invalidation
+or session cache cleanup. Browser caches are in memory; backend grid/evaluation
+rows survive reloads and API restarts.
 
 Geometry and Discovery load through lazy routes with accessible skeletons.
 Discovery runs in a cancellable browser Worker using the prepared historical
-features. Calculations still run client-side; moving shared models to the API
-requires agreeing on the CSV/PostgreSQL dataset contract first.
+features from the same official snapshot as the backend evaluations. Scores,
+variations and nearest neighbors are calculated and persisted by the API.
+Discovery's model fitting still runs client-side in its Worker.
 
 To measure navigation, start the web server or serve a production build, then run
 `PERF_URL=http://127.0.0.1:5186/evaluation pnpm perf:navigation`.
 The benchmark uses installed Chrome by default; `PERF_CHROMIUM_PATH` can select
-another executable and `PERF_RUNS` controls repetitions (default: 3). It mocks API
+another executable and `PERF_RUNS` controls repetitions (default: 3). It uses the
+real analysis API (which must be running and populated), mocks authentication
 calls with 401, seeds a fixed grid in an isolated browser context, and waits for
 the scatter points and results plus two frames. Its output includes medians,
-ranges, browser version, dataset hash and main-thread long tasks. It does not
+ranges, browser version, official-history revision and main-thread long tasks. It does not
 measure a real authenticated session or wait for summary-gauge animations.
 
 

@@ -14,6 +14,24 @@ _Avoid_: Combination, ticket, selection
 A `Grid` that actually occurred on a specific date, sourced from official results (CSV/API/manual entry).
 _Avoid_: Result, tirage
 
+**Official History**:
+The collection of official `Draw`s used as the reference for an analysis. Each
+revision represents an immutable set of those draws; user-tested grids do not
+become official history.
+
+**Grid Evaluation**:
+The descriptive analysis of one `Grid` against one revision of the official
+history and one version of the analysis rules. Equivalent grids share the same
+analysis, regardless of who submitted them.
+
+**Saved Grid**:
+A `Grid` a user explicitly chooses to keep in their personal collection. Testing
+a grid does not by itself save it or declare it played.
+
+**Declared Play**:
+A user's declaration that they played a `Grid` for a draw date. This is neither
+an official result nor proof of a purchased ticket.
+
 **FeatureVector**:
 The numeric measurements computed from a `Grid` (sum, amplitude, decade distribution, gaps, parity, etc.) — the raw input to every downstream model.
 _Avoid_: Stats, metrics

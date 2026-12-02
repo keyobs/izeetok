@@ -21,6 +21,16 @@ release-note generation.
 ### Added
 
 - Reproducible local navigation benchmark with `pnpm perf:navigation`.
+- Idempotent official CSV import with `pnpm db:import-draws`, audit status/counts
+  and immutable versions of the complete PostgreSQL official history.
+- Shared canonical `Grid` catalogue and persistent `GridEvaluation` results,
+  deduplicated across users and concurrent API processes, independently of
+  personal saved grids and declared plays.
+- Public, validated `/analysis/history` and `/analysis/evaluations` endpoints,
+  with trusted-Origin checks for evaluation requests and history-version conflict
+  recovery in the frontend.
+- Shared `@izeetok/analysis` workspace for pure grid, feature, geometry,
+  evaluation and official CSV parsing logic.
 
 ### Fixed
 
