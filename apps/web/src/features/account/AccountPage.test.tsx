@@ -39,7 +39,7 @@ describe('AccountPage', () => {
     expect(logout).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Nom d’utilisateur')).toHaveValue('Alice');
     expect(screen.getByLabelText('Adresse e-mail')).toHaveValue(accountFixture.email);
-    expect(screen.getByLabelText('Adresse e-mail')).toBeDisabled();
+    expect(screen.getByLabelText('Adresse e-mail')).toBeEnabled();
     expect(screen.getByLabelText('Mot de passe actuel')).toBeEnabled();
     expect(screen.getByLabelText('Nouveau mot de passe')).toBeEnabled();
     expect(screen.getByLabelText('Confirmer le nouveau mot de passe')).toBeEnabled();

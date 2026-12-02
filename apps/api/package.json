@@ -22,8 +22,8 @@
     "check": "tsc --noEmit",
     "lint": "oxlint --config ../../.oxlintrc.json src test",
     "lint:fix": "oxlint --config ../../.oxlintrc.json --fix src test",
-    "test": "tsx --test --watch test/*.test.ts",
-    "test:run": "tsx --test test/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=1 --watch test/*.test.ts",
+    "test:run": "node --import tsx --test --test-concurrency=1 test/*.test.ts",
     "test:integration": "tsx --test test/integration/*.test.ts",
     "import:draws": "tsx src/draws/importDrawsCli.ts"
   },
