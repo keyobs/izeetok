@@ -286,6 +286,12 @@ The root build command also generates the deployment manifest after Turbo runs,
 so its environment, version and commit stay current even on a cache hit.
 GitHub Pages builds the same workspace with `VITE_BASE_PATH=/izeetok/`.
 
+The separate API Vercel project uses `apps/api` as its Root Directory. Its
+GitHub Actions workflow deploys `develop` to staging (Vercel Preview) and `main`
+to production after checks, a build and explicit database migrations. See
+[API deployment](docs/API_DEPLOYMENT.md) for the Vercel settings, GitHub
+environment secrets and initial Neon schema/CSV setup.
+
 ## Architecture
 
 The repository is a pnpm workspace orchestrated by Turborepo:
