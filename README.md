@@ -71,7 +71,27 @@ builds and test mode. Restart Vite after changing its configuration.
 
 ## Backend
 
-PostgreSQL runs locally on port `5733` (container port `5432`).
+PostgreSQL 18 runs locally on port `5733` (container port `5432`). Compose uses
+the official `postgres:18` image and mounts `postgres_data` at
+`/var/lib/postgresql`; PostgreSQL 18 stores its cluster in
+`/var/lib/postgresql/18/docker`. See the
+[official image documentation](https://hub.docker.com/_/postgres).
+
+To recreate the local development database from scratch, stop the API and run:
+
+```sh
+docker compose down --volumes
+docker compose up -d --wait
+pnpm --filter @izeetok/database db:deploy
+pnpm db:import-draws
+```
+
+This deletes all local PostgreSQL data, including accounts, sessions, saved grids,
+evaluations and any test database. Migrations recreate the schema; the CSV import
+restores the official draw history. Recreate and migrate the integration test
+database separately when needed. Changing the image tag alone does not upgrade
+an existing cluster from another PostgreSQL major version.
+
 For a fresh checkout, copy `apps/api/.env.example` to `packages/database/.env`
 before applying migrations. Prisma reads `packages/database/.env`; locally,
 the API also uses that file as a fallback after `apps/api/.env`. Existing process
@@ -265,6 +285,12 @@ command and `apps/web/dist` as its output directory (configured in `vercel.json`
 The root build command also generates the deployment manifest after Turbo runs,
 so its environment, version and commit stay current even on a cache hit.
 GitHub Pages builds the same workspace with `VITE_BASE_PATH=/izeetok/`.
+
+The separate API Vercel project uses `apps/api` as its Root Directory. Its
+GitHub Actions workflow deploys `develop` to staging (Vercel Preview) and `main`
+to production after checks, a build and explicit database migrations. See
+[API deployment](docs/API_DEPLOYMENT.md) for the Vercel settings, GitHub
+environment secrets and initial Neon schema/CSV setup.
 
 ## Architecture
 
