@@ -175,15 +175,44 @@ Si le frontend staging appelle l'API sans authentification Vercel, son URL doit
 être accessible publiquement. Le bypass optionnel ci-dessus autorise uniquement
 le contrôle de santé du workflow et ne doit pas être ajouté au frontend.
 
+### Débloquer le contrôle de santé protégé par Vercel
+
+Si le run échoue dans **Check database readiness** avec `Protected by Vercel
+Authentication`, Vercel a renvoyé sa page de protection à la place du JSON API.
+Cela ne signale pas une erreur Prisma ni un CSV invalide.
+
+Pour conserver cette protection tout en autorisant le workflow :
+
+1. Dans Vercel, ouvrir le projet **`izeetok-api`**, puis **Settings → Deployment
+   Protection → Protection Bypass for Automation**.
+2. Créer un secret de bypass pour la CI et copier sa valeur.
+3. Dans GitHub, ouvrir le dépôt, **Settings → Environments → Preview → Add
+   environment secret**.
+4. Nom : **`VERCEL_AUTOMATION_BYPASS_SECRET`**. Valeur : le secret Vercel copié.
+5. Ajouter le même secret dans l'environnement GitHub **Production** si les URL
+   de déploiement de production sont également protégées.
+6. Relancer le workflow. Il transmet cette valeur par le header
+   `x-vercel-protection-bypass` pour le contrôle de santé.
+
+Ce secret est distinct de `VERCEL_TOKEN` et n'est pas une URL Neon. Ne pas le
+mettre dans une variable frontend `VITE_*`. La CI peut ainsi vérifier une API
+protégée ; rendre l'API accessible aux visiteurs de staging est un réglage
+d'accès séparé, à effectuer avant de raccorder le frontend public.
+
 ## 6. Créer les tables et importer les tirages
 
 Une fois les valeurs GitHub et Vercel renseignées :
 
-1. Commiter et livrer les fichiers du workflow sur les branches concernées. Le
-   workflow doit être sur la branche par défaut pour proposer le lancement manuel.
-2. Ouvrir **GitHub → Actions → Deploy API to Vercel → Run workflow**.
-3. Choisir la branche **`develop`** pour initialiser staging.
-4. Cocher **Import the committed official draw CSV after migrations**.
+1. Commiter et livrer les fichiers du workflow sur les branches concernées.
+   `.github/workflows/deploy-api.yml` doit aussi être présent sur la **branche
+   par défaut du dépôt**, ici `main`, avec son bloc `workflow_dispatch`.
+2. Ouvrir le dépôt GitHub, cliquer **Actions**, puis **Deploy API to Vercel** dans
+   la barre latérale gauche. Rester sur la liste des runs, pas sur un run existant.
+3. Au-dessus de la liste, cliquer le bouton **Run workflow** à droite. Dans le
+   panneau déroulant qui apparaît, sélectionner **Branch: develop**.
+4. **Dans ce même panneau**, cocher **Import the committed official draw CSV after
+   migrations**. C'est l'input `initialize_draws` du lancement manuel : il n'existe
+   pas sur la page d'un run déclenché par un push, ni dans **Re-run jobs**.
 5. Lancer. Le workflow teste, construit, crée les tables avec `prisma migrate deploy`,
    importe le CSV, déploie l'API et vérifie `/health/ready`.
 6. Vérifier également `/analysis/history` sur l'URL indiquée dans le résumé du job.
@@ -192,6 +221,17 @@ Une fois les valeurs GitHub et Vercel renseignées :
 Il n'y a pas de commande SQL à copier dans Neon. Les pushes habituels appliquent
 les migrations en attente, sans réimporter le CSV. Le lancement manuel permet de
 réimporter plus tard les nouveaux tirages officiels de façon idempotente.
+
+Si **Run workflow** est absent, vérifier la présence du fichier et de
+`workflow_dispatch` sur `main`, ainsi que les droits d'écriture sur le dépôt.
+Un push sur `develop` déclenche le déploiement mais laisse l'import CSV désactivé.
+**Re-run jobs** conserve le type d'événement initial : relancer un run issu d'un
+push n'active donc pas l'import. Une fois le lancement manuel disponible, la CLI
+GitHub permet également de demander explicitement l'initialisation :
+
+```sh
+gh workflow run deploy-api.yml --ref develop -f initialize_draws=true
+```
 
 Les workflows API sont sérialisés par branche. Un échec de build, migration ou
 import arrête la suite. Les migrations ne sont pas annulées automatiquement si
@@ -208,3 +248,5 @@ doivent rester compatibles pendant les deux livraisons.
 - [Fastify sur Vercel](https://vercel.com/docs/frameworks/backend/fastify)
 - [Builds Vercel dans la CI](https://vercel.com/docs/cli/build)
 - [Désactivation des déploiements Git natifs](https://vercel.com/docs/project-configuration/git-configuration)
+- [Bypass Vercel pour la CI](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)
+- [Lancement manuel GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
