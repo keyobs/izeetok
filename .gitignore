@@ -41,3 +41,4 @@ blob-report
 
 # Turborepo task cache
 .turbo
+.neon
