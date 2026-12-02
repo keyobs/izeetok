@@ -128,13 +128,21 @@ jobs:
           if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
             headers+=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
           fi
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 \
+          status="$(curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 \
             --max-time 30 "${headers[@]}" "$DEPLOYMENT_URL/health/ready" \
-            --output /tmp/api-readiness.json
-          node --input-type=module -e '
+            --output /tmp/api-readiness.json --write-out "%{http_code}")"
+          HTTP_STATUS="$status" node --input-type=module -e '
             import { readFileSync } from "node:fs";
-            const body = JSON.parse(readFileSync("/tmp/api-readiness.json", "utf8"));
-            if (body.status !== "ok") throw new Error("API database readiness check failed");
+            const raw = readFileSync("/tmp/api-readiness.json", "utf8");
+            const status = process.env.HTTP_STATUS;
+            if (["401", "403"].includes(status) || /Protected by Vercel Authentication|Authentication Required/i.test(raw)) {
+              throw new Error("Vercel Deployment Protection blocked the readiness check. Configure VERCEL_AUTOMATION_BYPASS_SECRET in the matching GitHub environment (Preview for develop, Production for main), using the API project Protection Bypass for Automation secret. See docs/API_DEPLOYMENT.md section 5.");
+            }
+            if (status !== "200") throw new Error(`API readiness endpoint returned HTTP ${status}`);
+            let body;
+            try { body = JSON.parse(raw); }
+            catch { throw new Error("API readiness endpoint returned a non-JSON response. Check Vercel deployment protection and API routing."); }
+            if (body?.status !== "ok") throw new Error("API database readiness check failed");
           '
 
       - name: Assign stable staging domain
@@ -147,6 +155,7 @@ jobs:
           --token="$VERCEL_TOKEN"
 
       - name: Write deployment summary
+        if: always() && steps.deploy.outputs.url != ''
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
         run: |
