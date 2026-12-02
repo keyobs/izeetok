@@ -1,5 +1,5 @@
-import type { FeatureVector } from '../features/FeatureExtractor.ts';
-import { FEATURE_KEYS } from '../features/FeatureExtractor.ts';
+import type { FeatureVector } from '@izeetok/analysis/features/FeatureExtractor';
+import { FEATURE_KEYS } from '@izeetok/analysis/features/FeatureExtractor';
 
 export interface ExcludedFeature {
   key: string;

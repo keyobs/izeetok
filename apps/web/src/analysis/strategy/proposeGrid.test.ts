@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseFdjCsv } from '../../data/parseFdjCsv.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
 import { proposeGrid } from './proposeGrid.ts';
 import type { Strategy } from './Strategy.ts';
 

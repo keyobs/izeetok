@@ -1,6 +1,6 @@
 import { PCA } from 'ml-pca';
-import type { Draw } from '../../analysis/draw/Draw.ts';
-import { extractFeatures, featureVectorToArray } from '../../analysis/features/FeatureExtractor.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import { extractFeatures, featureVectorToArray } from '@izeetok/analysis/features/FeatureExtractor';
 import type { SpatialEmbedding } from '../../analysis/geometry/SpatialEmbedding.ts';
 
 export const buildSpatialEmbeddings = (draws: Draw[]): SpatialEmbedding[] => {

@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAnalysisFetch } from '../testing/analysisApiFixture.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { REAL_CSV_TEXT } from '../testing/testCsvFixture.ts';
 
 const wrapper = ({ children }: { children: ReactNode }) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -10,20 +10,12 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 };
 
 describe('useDraws', () => {
-  // drawRepository caches its CSV promise at module scope (by design, to
-  // avoid re-fetching during a session) - each test needs its own fresh
-  // module graph, otherwise a later test would silently reuse an earlier
-  // test's cached fetch outcome instead of hitting its own mock.
-  beforeEach(() => {
-    vi.resetModules();
-  });
-
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('loads the draws once the CSV request resolves', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+  it('loads the draws once the official-history request resolves', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const { useDraws } = await import('./useDraws.ts');
 
     const { result } = renderHook(() => useDraws(), { wrapper });
@@ -34,11 +26,11 @@ describe('useDraws', () => {
     expect(result.current.isError).toBe(false);
   });
 
-  it('reports isError when the CSV request fails, and refetch retries it', async () => {
+  it('reports isError when the official-history request fails, and refetch retries it', async () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(new Response('', { status: 404 }))
-      .mockResolvedValueOnce(new Response(REAL_CSV_TEXT));
+      .mockImplementationOnce(createAnalysisFetch());
     vi.stubGlobal('fetch', fetchSpy);
     const { useDraws } = await import('./useDraws.ts');
 

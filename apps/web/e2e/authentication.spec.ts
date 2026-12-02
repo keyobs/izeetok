@@ -1,8 +1,12 @@
+import { mockAnalysisApi } from './analysisApiFixture.ts';
 import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ context }) => { await mockAnalysisApi(context); });
 
 test('landing → login: desktop columns, mobile switch and successful registration', async ({ page }) => {
   const account = { id: 'user-id', email: 'alice@example.test', name: null, isAdmin: false };
   await page.route('**/api/**', async (route) => {
+    if (route.request().url().includes('/analysis/')) return route.fallback();
     if (route.request().url().endsWith('/auth/register')) {
       expect(route.request().postDataJSON()).toEqual({ email: account.email, password: 'Rivage42' });
       await route.fulfill({ status: 201, json: account });
@@ -48,6 +52,7 @@ test('account: restores the profile, saves the name and confirms deletion', asyn
   let account = { id: 'account-user', email: 'alice@example.test', name: 'Alice', isAdmin: false };
   let deleted = false;
   await page.route('**/api/**', async (route) => {
+    if (route.request().url().includes('/analysis/')) return route.fallback();
     const url = route.request().url();
     if (url.endsWith('/users/me') && route.request().method() === 'PATCH') {
       expect(route.request().postDataJSON()).toEqual({ name: 'Camille' });
@@ -92,6 +97,7 @@ test('shared cookies: two tabs recover through one refresh and log out together'
     'X-Server-Time': new Date().toISOString(),
   });
   await context.route('**/api/**', async (route) => {
+    if (route.request().url().includes('/analysis/')) return route.fallback();
     const url = route.request().url();
     const currentCookie = route.request().headers().cookie?.split(';').some((part) => part.trim() === `test_session=${generation}`);
     if (url.endsWith('/auth/login')) {
@@ -137,6 +143,7 @@ test('account: validates the current password, changes it and invites the user t
   let changed = false;
   let refreshes = 0;
   await page.route('**/api/**', async (route) => {
+    if (route.request().url().includes('/analysis/')) return route.fallback();
     const url = route.request().url();
     if (url.endsWith('/users/me/password')) {
       const input = route.request().postDataJSON();

@@ -1,5 +1,5 @@
-import type { Draw } from '../draw/Draw.ts';
-import type { Grid } from '../grid/Grid.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
 import { countMatches, prizeRank } from './prizeRank.ts';
 
 export type GridProposer = (history: Draw[]) => Grid;

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseFdjCsv } from '../../data/parseFdjCsv.ts';
-import { extractFeatures } from '../features/FeatureExtractor.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
+import { extractFeatures } from '@izeetok/analysis/features/FeatureExtractor';
 import { applyNormalization, fitNormalization } from './normalizeFeatures.ts';
 import { reduceDimensionsPca } from './reduceDimensions.ts';
 import {

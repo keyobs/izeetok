@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseGrid } from './Grid.ts';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
 
 describe('parseGrid', () => {
   it('normalizes numbers and stars in ascending order', () => {

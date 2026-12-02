@@ -1,15 +1,13 @@
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { parseFdjCsv } from '../apps/web/src/data/parseFdjCsv.ts';
+import { historySchema } from '../packages/analysis/src/contracts.ts';
 
 const requireWeb = createRequire(new URL('../apps/web/package.json', import.meta.url));
 const { chromium } = requireWeb('playwright');
 const url = process.env.PERF_URL || 'http://127.0.0.1:5186/evaluation';
 const runs = Number(process.env.PERF_RUNS || 3);
 if (!Number.isInteger(runs) || runs < 1 || runs > 100) throw new Error('PERF_RUNS must be an integer from 1 to 100');
-const csv = await readFile(new URL('../apps/web/public/results/euromillions_202002.csv', import.meta.url), 'utf8');
-const drawCount = parseFdjCsv(csv).length;
+let drawCount = 0;
+let historyRevision = null;
 const viewport = { width: 1366, height: 900 };
 const browser = await chromium.launch(process.env.PERF_CHROMIUM_PATH
   ? { executablePath: process.env.PERF_CHROMIUM_PATH } : { channel: 'chrome' });
@@ -18,8 +16,8 @@ const results = [];
 try {
   for (let run = 0; run < runs; run += 1) {
     const page = await browser.newPage({ viewport });
-    // Measure public analysis independently from API/session latency.
-    await page.route('**/api/**', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+    // Use the real public analysis API; isolate authentication/session latency.
+    await page.route('**/api/auth/**', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
     await page.addInitScript(() => {
       localStorage.setItem('izeetok:evaluated-grid', JSON.stringify({ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }));
       window.navigationLongTasks = [];
@@ -27,7 +25,14 @@ try {
         window.navigationLongTasks.push(...list.getEntries().map((entry) => ({ start: entry.startTime, duration: entry.duration })));
       }).observe({ type: 'longtask', buffered: true });
     });
+    const historyResponse = page.waitForResponse((response) => response.url().endsWith('/analysis/history') && response.ok());
     await page.goto(url);
+    const raw = await (await historyResponse).json();
+    const snapshot = historySchema.parse(raw);
+    if (historyRevision !== null && historyRevision !== snapshot.revision) throw new Error('History changed during the benchmark');
+    historyRevision = snapshot.revision;
+    drawCount = snapshot.draws.length;
+    if (drawCount === 0) throw new Error('Import official history before benchmarking');
     await page.getByTestId('grid-score-structure').waitFor();
     await page.getByTestId('variations').locator('li').nth(2).waitFor();
     for (const [index, route] of ['geometry', 'discovery', 'geometry', 'discovery'].entries()) {
@@ -67,7 +72,7 @@ try {
     }
   }
   console.log(JSON.stringify({ url, runs, viewport, browser: browser.version(), drawCount,
-    csvSha256: createHash('sha256').update(csv).digest('hex'), results, summary }, null, 2));
+    historyRevision, results, summary }, null, 2));
 } finally {
   await browser.close();
 }

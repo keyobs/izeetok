@@ -1,8 +1,8 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
 import { useDiscoveryPage } from './useDiscoveryPage.ts';
 
 const wrapper = ({ children }: { children: ReactNode }) => {
@@ -24,7 +24,7 @@ describe('useDiscoveryPage', () => {
   });
 
   it('discovers families and scatter series once the draws load', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     const { result } = renderHook(() => useDiscoveryPage(), { wrapper });
 

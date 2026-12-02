@@ -1,6 +1,8 @@
 import type { Draw } from './Draw.ts';
 import { parseGrid } from '../grid/Grid.ts';
+import { gridKey } from '../grid/gridKey.ts';
 import { buildGeometryDescriptor } from '../geometry/GeometryDescriptor.ts';
+import type { GeometryDescriptor } from '../geometry/GeometryDescriptor.ts';
 import type { GeometryCandidate } from '../geometry/nearestNeighbors.ts';
 import { TEMPORAL_WINDOWS, filterByWindow, latestDrawDate } from '../scoring/TemporalWindow.ts';
 
@@ -15,8 +17,11 @@ export interface PreparedHistory {
 }
 
 // Prepare only the supplied history, including when it is a backtest window.
-export const prepareHistory = (draws: Draw[]): PreparedHistory => {
-  const entries = draws.map((draw) => ({ item: draw, descriptor: buildGeometryDescriptor(parseGrid(draw)) }));
+export const prepareHistory = (draws: Draw[], descriptors?: ReadonlyMap<string, GeometryDescriptor>): PreparedHistory => {
+  const entries = draws.map((draw) => {
+    const grid = parseGrid(draw);
+    return { item: draw, descriptor: descriptors?.get(gridKey(grid)!) ?? buildGeometryDescriptor(grid) };
+  });
   const referenceDate = latestDrawDate(draws);
   const windows = TEMPORAL_WINDOWS.map((window) => {
     const included = new Set(filterByWindow(draws, window, referenceDate));

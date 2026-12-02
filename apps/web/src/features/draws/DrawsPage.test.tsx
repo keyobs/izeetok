@@ -1,8 +1,8 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
-import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
 import DrawsPage from './DrawsPage.tsx';
 
 const STORAGE_KEY = 'izeetok:evaluated-grid';
@@ -14,7 +14,7 @@ describe('DrawsPage', () => {
   });
 
   it('renders without crashing and lists the latest draws once loaded', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<DrawsPage />);
 
@@ -23,7 +23,7 @@ describe('DrawsPage', () => {
   });
 
   it('disables the highlight toggle when no grid has been evaluated yet', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<DrawsPage />);
 
@@ -31,7 +31,7 @@ describe('DrawsPage', () => {
   });
 
   it('lets the user toggle highlighting once a grid has been evaluated', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }));
     const user = userEvent.setup();
 

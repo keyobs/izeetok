@@ -1,48 +1,21 @@
 import { queryOptions } from '@tanstack/react-query';
-import type { PreparedHistory } from '../../analysis/draw/prepareHistory.ts';
-import type { Grid } from '../../analysis/grid/Grid.ts';
-import { parseGrid } from '../../analysis/grid/Grid.ts';
-import { gridKey } from '../../analysis/grid/gridKey.ts';
-import { findExactMatch, findNumbersOnlyMatches } from '../../analysis/draw/findExactMatch.ts';
-import { generateVariations } from '../../analysis/generateVariations.ts';
-import { classifyReading, evaluatePreparedGrid } from '../../analysis/scoring/evaluateGrid.ts';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import { gridKey } from '@izeetok/analysis/grid/gridKey';
+import { EVALUATION_VERSION } from '@izeetok/analysis/grid/GridEvaluation';
+import { HistoryChangedError, loadGridEvaluation } from '../../data/analysisApi.ts';
 
-// Reuse results across consumers and remounts; discard inactive user grids later.
-export const gridStatisticsOptions = (grid: Grid | null, revision: string | null, history: PreparedHistory | null) =>
-  queryOptions({
-    queryKey: ['analysis', 'grid-statistics', 'v1', revision, gridKey(grid)],
-    queryFn: () => {
-      if (!grid || !history) throw new Error('Grid and history are required');
-      const canonical = parseGrid(grid);
-      const scores = evaluatePreparedGrid(canonical, history);
-      const exactMatch = findExactMatch(canonical, history.draws);
-      return {
-        scores,
-        reading: classifyReading(scores),
-        exactMatch,
-        numbersOnlyMatches: exactMatch ? [] : findNumbersOnlyMatches(canonical, history.draws),
-      };
-    },
-    enabled: grid !== null && history !== null && history.draws.length > 0,
-    staleTime: Infinity,
-    gcTime: 10 * 60 * 1000,
-    retry: false,
-    networkMode: 'always',
-  });
-
-export const gridVariationsOptions = (grid: Grid | null, revision: string | null, history: PreparedHistory | null) =>
-  queryOptions({
-    queryKey: ['analysis', 'grid-variations', 'v1', revision, gridKey(grid)],
-    queryFn: () => {
-      if (!grid || !history) throw new Error('Grid and history are required');
-      return generateVariations(parseGrid(grid), history.draws).map((variation) => ({
-        ...variation,
-        scores: evaluatePreparedGrid(variation.grid, history),
-      }));
-    },
-    enabled: grid !== null && history !== null && history.draws.length > 0,
-    staleTime: Infinity,
-    gcTime: 10 * 60 * 1000,
-    retry: false,
-    networkMode: 'always',
-  });
+export const gridStatisticsOptions = (grid: Grid | null, revision: string | null) => queryOptions({
+  queryKey: ['analysis', 'api-grid-evaluation', EVALUATION_VERSION, revision, gridKey(grid)],
+  queryFn: async ({ signal, client }) => {
+    if (!grid || !revision) throw new Error('Grid and official history are required');
+    try { return await loadGridEvaluation(grid, revision, signal); }
+    catch (error: unknown) {
+      if (error instanceof HistoryChangedError) void client.invalidateQueries({ queryKey: ['draws', 'all'] });
+      throw error;
+    }
+  },
+  enabled: grid !== null && revision !== null,
+  staleTime: Infinity,
+  gcTime: 10 * 60 * 1000,
+  retry: false,
+});

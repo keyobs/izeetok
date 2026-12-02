@@ -1,4 +1,7 @@
+import { mockAnalysisApi } from './analysisApiFixture.ts';
 import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ context }) => { await mockAnalysisApi(context); });
 
 test('construire une stratégie -> lancer le backtest -> voir les résultats', async ({ page }) => {
   await page.goto('/laboratory');

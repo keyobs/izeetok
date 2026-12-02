@@ -1,8 +1,8 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
-import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
 import LaboratoryPage from './LaboratoryPage.tsx';
 
 describe('LaboratoryPage', () => {
@@ -11,7 +11,7 @@ describe('LaboratoryPage', () => {
   });
 
   it('renders without crashing', () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<LaboratoryPage />);
 
@@ -19,7 +19,7 @@ describe('LaboratoryPage', () => {
   });
 
   it('runs a backtest and shows results with baselines and Monte Carlo', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const user = userEvent.setup();
 
     renderWithProviders(<LaboratoryPage />);

@@ -1,11 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
-import type { Draw } from '../../analysis/draw/Draw.ts';
-import type { GridVariation } from '../../analysis/generateVariations.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { GridVariation } from '@izeetok/analysis/generateVariations';
 import { useEvaluatedGrid } from '../../providers/EvaluatedGridContext.tsx';
-import type { Grid } from '../../analysis/grid/Grid.ts';
-import type { EvaluationScores, ReadingMatrixLabel } from '../../analysis/scoring/evaluateGrid.ts';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import type { EvaluationScores, ReadingMatrixLabel } from '@izeetok/analysis/scoring/evaluateGrid';
 import { useGridStatistics } from './useGridStatistics.ts';
-import { gridVariationsOptions } from './gridQueries.ts';
 
 export interface EvaluationVariation extends GridVariation {
   scores: EvaluationScores;
@@ -28,25 +26,20 @@ export const useEvaluationPage = (): EvaluationPageViewModel => {
   const { evaluatedGrid: grid } = useEvaluatedGrid();
 
   const {
-    history, preparedHistory, historyRevision, scores, exactMatch, earliestDrawDate,
+    scores, exactMatch, earliestDrawDate, variations,
     isHistoryLoading, isDrawsError, onRetryDraws, reading, numbersOnlyMatches,
   } = useGridStatistics(grid);
-  const variations = useQuery(gridVariationsOptions(grid, historyRevision, preparedHistory));
-  const needsVariations = grid !== null && history.length > 0;
 
   return {
     grid,
-    isHistoryLoading: isHistoryLoading || (needsVariations && variations.isPending),
-    isDrawsError: isDrawsError || variations.isError,
-    onRetryDraws: () => {
-      onRetryDraws();
-      if (variations.isError) void variations.refetch();
-    },
+    isHistoryLoading,
+    isDrawsError,
+    onRetryDraws,
     scores,
     reading,
     exactMatch,
     numbersOnlyMatches,
     earliestDrawDate,
-    variations: variations.data ?? [],
+    variations,
   };
 };

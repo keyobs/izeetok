@@ -1,8 +1,8 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
-import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
 import GeometryPage from './GeometryPage.tsx';
 
 const STORAGE_KEY = 'izeetok:evaluated-grid';
@@ -18,7 +18,7 @@ describe('GeometryPage', () => {
   });
 
   it('renders without crashing and shows the gap map and nearest neighbors once loaded', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<GeometryPage />);
 
@@ -28,7 +28,7 @@ describe('GeometryPage', () => {
   });
 
   it('defaults to the latest draw and disables the "evaluated" source when none was saved', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<GeometryPage />);
 
@@ -38,7 +38,7 @@ describe('GeometryPage', () => {
   });
 
   it('uses the grid evaluated on /evaluation as the reference when one was saved', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }));
 
     renderWithProviders(<GeometryPage />);
@@ -53,7 +53,7 @@ describe('GeometryPage', () => {
   });
 
   it('lets the user type a grid directly on the page to analyze it', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const user = userEvent.setup();
 
     renderWithProviders(<GeometryPage />);

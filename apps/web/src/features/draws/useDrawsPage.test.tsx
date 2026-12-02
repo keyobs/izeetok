@@ -1,8 +1,8 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
 import EvaluatedGridProvider from '../../providers/EvaluatedGridProvider.tsx';
 import { useDrawsPage } from './useDrawsPage.ts';
 
@@ -24,7 +24,7 @@ describe('useDrawsPage', () => {
   });
 
   it('defaults to the 50 most recent draws, toggling to the full history', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     const { result } = renderHook(() => useDrawsPage(), { wrapper });
 
@@ -41,7 +41,7 @@ describe('useDrawsPage', () => {
   });
 
   it('disables highlighting when no grid has been evaluated yet', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     const { result } = renderHook(() => useDrawsPage(), { wrapper });
 
@@ -51,7 +51,7 @@ describe('useDrawsPage', () => {
   });
 
   it('toggles highlighting the evaluated grid on and off', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }));
 
     const { result } = renderHook(() => useDrawsPage(), { wrapper });

@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Draw } from '../analysis/draw/Draw.ts';
-import type { PreparedHistory } from '../analysis/draw/prepareHistory.ts';
-import { createDrawDataset } from '../data/createDrawDataset.ts';
-import { drawRepository } from '../data/drawRepositoryInstance.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { PreparedHistory } from '@izeetok/analysis/draw/prepareHistory';
+import { loadOfficialHistory } from '../data/analysisApi.ts';
 
 const EMPTY_DRAWS: Draw[] = [];
 
@@ -18,9 +17,9 @@ export interface UseDrawsResult {
 export const useDraws = (): UseDrawsResult => {
   const query = useQuery({
     queryKey: ['draws', 'all'],
-    queryFn: async () => createDrawDataset(await drawRepository.getAll()),
-    // The committed CSV stays unchanged for the lifetime of this page load.
-    staleTime: Infinity,
+    queryFn: ({ signal }) => loadOfficialHistory(signal),
+    // Imported official results can change while the application is open.
+    staleTime: 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
 

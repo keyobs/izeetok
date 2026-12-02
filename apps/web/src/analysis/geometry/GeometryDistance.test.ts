@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseGrid } from '../grid/Grid.ts';
-import { buildGeometryDescriptor } from './GeometryDescriptor.ts';
-import { computeGeometryDistance } from './GeometryDistance.ts';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
+import { buildGeometryDescriptor } from '@izeetok/analysis/geometry/GeometryDescriptor';
+import { computeGeometryDistance } from '@izeetok/analysis/geometry/GeometryDistance';
 
 const descriptorOf = (numbers: number[], stars: number[]) =>
   buildGeometryDescriptor(parseGrid({ numbers, stars }));

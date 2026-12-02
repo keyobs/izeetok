@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseGrid } from '../grid/Grid.ts';
-import { buildGeometryDescriptor } from './GeometryDescriptor.ts';
-import { findNearestNeighbors } from './nearestNeighbors.ts';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
+import { buildGeometryDescriptor } from '@izeetok/analysis/geometry/GeometryDescriptor';
+import { findNearestNeighbors } from '@izeetok/analysis/geometry/nearestNeighbors';
 
 const descriptorOf = (numbers: number[], stars: number[]) =>
   buildGeometryDescriptor(parseGrid({ numbers, stars }));

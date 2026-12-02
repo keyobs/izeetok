@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseFdjCsv } from '../../data/parseFdjCsv.ts';
-import { TEMPORAL_WINDOWS } from '../../analysis/scoring/TemporalWindow.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
+import { TEMPORAL_WINDOWS } from '@izeetok/analysis/scoring/TemporalWindow';
 import type { Strategy } from '../../analysis/strategy/Strategy.ts';
 import { runExperiment } from './runExperiment.ts';
 

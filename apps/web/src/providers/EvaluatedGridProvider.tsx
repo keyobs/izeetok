@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Grid } from '../analysis/grid/Grid.ts';
-import { gridSchema } from '../analysis/grid/Grid.ts';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import { gridSchema } from '@izeetok/analysis/grid/Grid';
 import { readJSON, writeJSON } from '../utils/localStorage.ts';
 import { EvaluatedGridContext } from './EvaluatedGridContext.tsx';
 

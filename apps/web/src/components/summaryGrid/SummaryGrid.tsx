@@ -1,6 +1,6 @@
 import styles from './SummaryGrid.module.scss';
 import { memo } from 'react';
-import type { Grid } from '../../analysis/grid/Grid.ts';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
 import { useGridStatistics } from '../../features/evaluation/useGridStatistics.ts';
 import GridForm from './form/GridForm.tsx';
 import GridMetrics from './metrics/GridMetrics.tsx';

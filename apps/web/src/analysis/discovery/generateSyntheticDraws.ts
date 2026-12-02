@@ -1,5 +1,5 @@
-import type { Draw } from '../draw/Draw.ts';
-import { parseGrid } from '../grid/Grid.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
 import { createSeededRandom } from '../random/seededRandom.ts';
 
 const pickDistinct = (count: number, min: number, max: number, random: () => number): number[] => {

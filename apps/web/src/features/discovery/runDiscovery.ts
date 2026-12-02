@@ -1,5 +1,5 @@
-import type { Draw } from '../../analysis/draw/Draw.ts';
-import type { FeatureVector } from '../../analysis/features/FeatureExtractor.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { FeatureVector } from '@izeetok/analysis/features/FeatureExtractor';
 import type { DiscoveryConfig, DiscoveryResult } from './discoverStructure.ts';
 
 export interface DiscoveryRequest {

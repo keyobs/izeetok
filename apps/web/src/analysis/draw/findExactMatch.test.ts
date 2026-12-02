@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseGrid } from '../grid/Grid.ts';
-import type { Draw } from './Draw.ts';
-import { findExactMatch, findNumbersOnlyMatches } from './findExactMatch.ts';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import { findExactMatch, findNumbersOnlyMatches } from '@izeetok/analysis/draw/findExactMatch';
 
 const buildDraw = (overrides: Partial<Draw> = {}): Draw => ({
   id: '1',

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parseFdjCsv } from '../../data/parseFdjCsv.ts';
-import { extractFeatures, FEATURE_KEYS } from '../features/FeatureExtractor.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
+import { extractFeatures, FEATURE_KEYS } from '@izeetok/analysis/features/FeatureExtractor';
 import { applyNormalization, fitNormalization } from './normalizeFeatures.ts';
 
 const REAL_CSV_PATH = resolve(process.cwd(), 'public/results/euromillions_202002.csv');

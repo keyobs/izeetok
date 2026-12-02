@@ -11,7 +11,7 @@ import {
 import type { RulesState } from './strategyFormRules.ts';
 import type { Experiment } from './runExperiment.ts';
 import { runExperiment } from './runExperiment.ts';
-import type { TemporalWindow } from '../../analysis/scoring/TemporalWindow.ts';
+import type { TemporalWindow } from '@izeetok/analysis/scoring/TemporalWindow';
 import type { Strategy } from '../../analysis/strategy/Strategy.ts';
 
 const DEFAULT_MONTE_CARLO_SAMPLES = '200';

@@ -24,7 +24,8 @@
     "release:major": "dx-flow release major",
     "qa:new": "dx-flow qa:new",
     "qa:validate": "dx-flow qa:validate",
-    "qa:reset": "dx-flow qa:reset"
+    "qa:reset": "dx-flow qa:reset",
+    "db:import-draws": "pnpm exec turbo run build --filter=@izeetok/api && pnpm --filter @izeetok/api import:draws"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.1",

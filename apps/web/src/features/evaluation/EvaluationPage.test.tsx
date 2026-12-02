@@ -1,7 +1,7 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
-import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
 import EvaluationPage from './EvaluationPage.tsx';
 
 const STORAGE_KEY = 'izeetok:evaluated-grid';
@@ -17,7 +17,7 @@ describe('EvaluationPage', () => {
   });
 
   it('renders without crashing', () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<EvaluationPage />);
 
@@ -25,7 +25,7 @@ describe('EvaluationPage', () => {
   });
 
   it('shows a hint instead of results when no grid has been evaluated yet', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<EvaluationPage />);
 
@@ -34,7 +34,7 @@ describe('EvaluationPage', () => {
   });
 
   it('evaluates the grid already saved into four scores and three variations', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     seedEvaluatedGrid([3, 7, 19, 31, 42], [2, 9]);
 
     renderWithProviders(<EvaluationPage />);
@@ -44,7 +44,7 @@ describe('EvaluationPage', () => {
   });
 
   it('flags a grid that never appeared in the available history', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     seedEvaluatedGrid([3, 7, 19, 31, 42], [2, 9]);
 
     renderWithProviders(<EvaluationPage />);
@@ -55,7 +55,7 @@ describe('EvaluationPage', () => {
   });
 
   it('flags a grid that exactly matches a past draw, with its date', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     seedEvaluatedGrid([21, 23, 33, 35, 47], [6, 7]);
 
     renderWithProviders(<EvaluationPage />);
@@ -66,7 +66,7 @@ describe('EvaluationPage', () => {
   });
 
   it('flags when the 5 numbers match a past draw but the stars differ', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     seedEvaluatedGrid([21, 23, 33, 35, 47], [3, 4]);
 
     renderWithProviders(<EvaluationPage />);

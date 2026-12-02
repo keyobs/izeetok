@@ -1,4 +1,7 @@
+import { mockAnalysisApi } from './analysisApiFixture.ts';
 import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ context }) => { await mockAnalysisApi(context); });
 
 test('saisie -> évaluation -> géométrie', async ({ page }) => {
   await page.goto('/evaluation');

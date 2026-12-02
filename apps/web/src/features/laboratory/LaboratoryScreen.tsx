@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react';
-import { TEMPORAL_WINDOWS } from '../../analysis/scoring/TemporalWindow.ts';
+import { TEMPORAL_WINDOWS } from '@izeetok/analysis/scoring/TemporalWindow';
 import DataLoadError from '../../components/dataLoadError/DataLoadError.tsx';
 import ExperimentResults from './ExperimentResults.tsx';
 import {

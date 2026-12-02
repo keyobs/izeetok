@@ -1,6 +1,7 @@
 import type { Draw } from '../draw/Draw.ts';
 import type { Grid } from '../grid/Grid.ts';
 import { buildGeometryDescriptor } from '../geometry/GeometryDescriptor.ts';
+import type { GeometryDescriptor } from '../geometry/GeometryDescriptor.ts';
 import { computeGeometryDistance } from '../geometry/GeometryDistance.ts';
 import { findNearestNeighbors } from '../geometry/nearestNeighbors.ts';
 import type { PreparedHistory } from '../draw/prepareHistory.ts';
@@ -45,8 +46,8 @@ const toScoreValue = (ratio: number): number => Math.round(100 * Math.min(Math.m
 export const evaluateGrid = (grid: Grid, history: Draw[]): EvaluationScores =>
   evaluatePreparedGrid(grid, prepareHistory(history));
 
-export const evaluatePreparedGrid = (grid: Grid, prepared: PreparedHistory): EvaluationScores => {
-  const descriptor = buildGeometryDescriptor(parseGrid(grid));
+export const evaluatePreparedGrid = (grid: Grid, prepared: PreparedHistory, geometry?: GeometryDescriptor): EvaluationScores => {
+  const descriptor = geometry ?? buildGeometryDescriptor(parseGrid(grid));
   const { draws: history, entries: historyEntries } = prepared;
 
   const neighbors = findNearestNeighbors(descriptor, historyEntries, NEIGHBOR_SAMPLE_SIZE);

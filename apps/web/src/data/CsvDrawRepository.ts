@@ -1,5 +1,5 @@
-import type { Draw } from '../analysis/draw/Draw.ts';
-import { parseFdjCsv } from './parseFdjCsv.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
 import type { DrawRepository } from './DrawRepository.ts';
 
 export const DEFAULT_CSV_URL = `${import.meta.env.BASE_URL}results/euromillions_202002.csv`;

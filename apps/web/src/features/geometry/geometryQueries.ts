@@ -1,16 +1,14 @@
 import { queryOptions } from '@tanstack/react-query';
-import type { PreparedHistory } from '../../analysis/draw/prepareHistory.ts';
-import type { Grid } from '../../analysis/grid/Grid.ts';
-import { parseGrid } from '../../analysis/grid/Grid.ts';
-import { generateVariations } from '../../analysis/generateVariations.ts';
-import { buildGeometryDescriptor } from '../../analysis/geometry/GeometryDescriptor.ts';
-import { findNearestNeighbors } from '../../analysis/geometry/nearestNeighbors.ts';
-import { gridKey } from '../../analysis/grid/gridKey.ts';
+import type { PreparedHistory } from '@izeetok/analysis/draw/prepareHistory';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import { gridKey } from '@izeetok/analysis/grid/gridKey';
+import { EVALUATION_VERSION, FEATURE_VERSION } from '@izeetok/analysis/grid/GridEvaluation';
+import { gridStatisticsOptions } from '../evaluation/gridQueries.ts';
 
 export const DECADE_LABELS = ['1-10', '11-20', '21-30', '31-40', '41-50'];
 
 export const geometryHistoryOptions = (revision: string | null, history: PreparedHistory | null) => queryOptions({
-  queryKey: ['analysis', 'geometry-history', 'v1', revision],
+  queryKey: ['analysis', 'geometry-history', FEATURE_VERSION, revision],
   queryFn: () => {
     if (!history) throw new Error('History is required');
     return {
@@ -31,21 +29,19 @@ export const geometryHistoryOptions = (revision: string | null, history: Prepare
 export const geometryReferenceOptions = (
   grid: Grid | null, revision: string | null, history: PreparedHistory | null, excludedDrawId: string | null,
 ) => queryOptions({
-  queryKey: ['analysis', 'geometry-reference', 'v1', revision, gridKey(grid), excludedDrawId],
-  queryFn: () => {
-    if (!grid || !history) throw new Error('Grid and history are required');
-    const canonical = parseGrid(grid);
-    const descriptor = buildGeometryDescriptor(canonical);
-    const candidates = excludedDrawId === null ? history.latestFirst
-      : history.latestFirst.filter(({ item }) => item.id !== excludedDrawId);
-    const neighbors = findNearestNeighbors(descriptor, candidates, 10);
+  queryKey: ['analysis', 'geometry-reference', EVALUATION_VERSION, revision, gridKey(grid), excludedDrawId],
+  queryFn: async ({ client }) => {
+    if (!grid || !history || !revision) throw new Error('Grid and history are required');
+    const evaluation = await client.fetchQuery(gridStatisticsOptions(grid, revision));
+    const descriptor = evaluation.descriptor;
+    const neighbors = evaluation.neighbors.filter(({ item }) => item.id !== excludedDrawId).slice(0, 10);
     return {
       referenceSumAmplitude: [{ sum: descriptor.sum, range: descriptor.range }],
       referenceSumStdDev: [{ sum: descriptor.sum, stdDev: descriptor.features.values.stdDev }],
       referenceDecades: descriptor.decadeBuckets,
       neighbors,
       maxNeighborDistance: Math.max(0, ...neighbors.map((neighbor) => neighbor.distance)),
-      referenceVariation: generateVariations(canonical, history.draws)[0] ?? null,
+      referenceVariation: evaluation.variations[0] ?? null,
     };
   },
   enabled: grid !== null && history !== null && history.draws.length > 0,

@@ -1,7 +1,7 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
-import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
 import DiscoveryPage from './DiscoveryPage.tsx';
 
 // jsdom has no Worker; the real worker is exercised by the browser tests.
@@ -18,7 +18,7 @@ describe('DiscoveryPage', () => {
   });
 
   it('renders without crashing and shows families and the null-hypothesis comparison once loaded', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<DiscoveryPage />);
 

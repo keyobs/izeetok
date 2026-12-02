@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SpatialEmbedding } from '../../analysis/geometry/SpatialEmbedding.ts';
-import { parseFdjCsv } from '../../data/parseFdjCsv.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
 import { buildSpatialEmbeddings } from './buildSpatialEmbeddings.ts';
 import PointCloudScene from './PointCloudScene.tsx';
 

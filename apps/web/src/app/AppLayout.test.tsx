@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { createAnalysisFetch } from '../testing/analysisApiFixture.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -25,8 +26,10 @@ const renderLayout = (path = '/') => {
 };
 
 describe('AppLayout', () => {
+  beforeEach(() => { vi.stubGlobal('fetch', createAnalysisFetch()); });
   afterEach(() => {
     localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it('renders all nav links', () => {

@@ -1,6 +1,6 @@
-import type { Draw } from '../../analysis/draw/Draw.ts';
-import type { FeatureKey, FeatureVector } from '../../analysis/features/FeatureExtractor.ts';
-import { FEATURE_KEYS, extractFeatures } from '../../analysis/features/FeatureExtractor.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { FeatureKey, FeatureVector } from '@izeetok/analysis/features/FeatureExtractor';
+import { FEATURE_KEYS, extractFeatures } from '@izeetok/analysis/features/FeatureExtractor';
 import type { NormalizationModel } from '../../analysis/discovery/normalizeFeatures.ts';
 import { applyNormalization, fitNormalization } from '../../analysis/discovery/normalizeFeatures.ts';
 import type { DimensionalityReduction } from '../../analysis/discovery/reduceDimensions.ts';

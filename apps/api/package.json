@@ -7,6 +7,7 @@
     "node": "26.x"
   },
   "dependencies": {
+    "@izeetok/analysis": "workspace:*",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
     "@fastify/rate-limit": "^11.3.0",
@@ -23,7 +24,8 @@
     "lint:fix": "oxlint --config ../../.oxlintrc.json --fix src test",
     "test": "tsx --test --watch test/*.test.ts",
     "test:run": "tsx --test test/*.test.ts",
-    "test:integration": "tsx --test test/integration/*.test.ts"
+    "test:integration": "tsx --test test/integration/*.test.ts",
+    "import:draws": "tsx src/draws/importDrawsCli.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

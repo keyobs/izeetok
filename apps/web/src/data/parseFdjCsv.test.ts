@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseFdjCsv } from './parseFdjCsv.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
 
 const REAL_CSV_PATH = resolve(process.cwd(), 'public/results/euromillions_202002.csv');
 

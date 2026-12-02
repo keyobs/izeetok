@@ -1,8 +1,8 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
 import { useLaboratoryPage } from './useLaboratoryPage.ts';
 
 const wrapper = ({ children }: { children: ReactNode }) => {
@@ -16,7 +16,7 @@ describe('useLaboratoryPage', () => {
   });
 
   it('runs an experiment and selects it', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
 
@@ -61,7 +61,7 @@ describe('useLaboratoryPage', () => {
   });
 
   it('clamps every bound to its real domain only when the experiment actually runs', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
     await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
 

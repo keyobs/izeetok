@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useDraws } from '../../hooks/useDraws.ts';
 import { useEvaluatedGrid } from '../../providers/EvaluatedGridContext.tsx';
-import type { Draw } from '../../analysis/draw/Draw.ts';
-import type { Grid } from '../../analysis/grid/Grid.ts';
-import { buildGeometryDescriptor } from '../../analysis/geometry/GeometryDescriptor.ts';
-import { computeGeometryDistance } from '../../analysis/geometry/GeometryDistance.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import { buildGeometryDescriptor } from '@izeetok/analysis/geometry/GeometryDescriptor';
+import { computeGeometryDistance } from '@izeetok/analysis/geometry/GeometryDistance';
 
 const DEFAULT_LIMIT = 50;
 

@@ -1,4 +1,4 @@
-import type { Score } from '../../analysis/scoring/evaluateGrid.ts';
+import type { Score } from '@izeetok/analysis/scoring/evaluateGrid';
 import styles from './ScoreCard.module.scss';
 
 export type ScoreAccent = 'structure' | 'originality' | 'temporal' | 'confidence';

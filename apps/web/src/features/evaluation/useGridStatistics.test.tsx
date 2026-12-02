@@ -1,23 +1,42 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Grid } from '../../analysis/grid/Grid.ts';
-import * as scoring from '../../analysis/scoring/evaluateGrid.ts';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
 import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
-import { createDrawDataset } from '../../data/createDrawDataset.ts';
-import { parseFdjCsv } from '../../data/parseFdjCsv.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
 import { gridStatisticsOptions } from './gridQueries.ts';
 import { useGridStatistics } from './useGridStatistics.ts';
+import { createDrawDataset } from '../../data/createDrawDataset.ts';
 
 const grid: Grid = { numbers: [3, 7, 19, 31, 42], stars: [2, 9] };
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('shared grid statistics', () => {
+  it('reloads official history and retries under the new revision after a 409', async () => {
+    const original = createAnalysisFetch();
+    const changed = structuredClone(original.dataset.draws);
+    changed[0].stars = [1, 12];
+    const corrected = createAnalysisFetch(changed);
+    const fetch = vi.fn(corrected);
+    vi.stubGlobal('fetch', fetch);
+    const client = new QueryClient();
+    client.setQueryData(['draws', 'all'], await createDrawDataset(original.dataset.draws, original.dataset.revision));
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const view = renderHook(() => useGridStatistics(grid), { wrapper });
+    await waitFor(() => expect(view.result.current.scores).not.toBeNull());
+    expect(view.result.current.historyRevision).toBe(corrected.dataset.revision);
+    expect(view.result.current.isDrawsError).toBe(false);
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith('/history'))).toHaveLength(1);
+    view.unmount();
+    client.clear();
+  });
+
   it('shares one calculation between consumers, reordered grids and remounts', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
-    const evaluate = vi.spyOn(scoring, 'evaluatePreparedGrid');
+    const fetch = vi.fn(createAnalysisFetch());
+    vi.stubGlobal('fetch', fetch);
     const client = new QueryClient();
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     const reordered: Grid = { numbers: [42, 3, 19, 7, 31], stars: [9, 2] };
@@ -29,25 +48,26 @@ describe('shared grid statistics', () => {
     const second = renderHook(() => useGridStatistics(grid), { wrapper });
     expect(second.result.current.scores).toBe(scores);
     expect(second.result.current.isHistoryLoading).toBe(false);
-    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith('/evaluations'))).toHaveLength(1);
     second.unmount();
     client.clear();
   });
 
   it('recomputes after an old draw is corrected, or the cache is cleared', async () => {
-    const evaluate = vi.spyOn(scoring, 'evaluatePreparedGrid');
     const client = new QueryClient();
-    const draws = parseFdjCsv(REAL_CSV_TEXT);
-    const original = await createDrawDataset(draws);
-    const changed = structuredClone(draws);
+    const original = createAnalysisFetch(parseFdjCsv(REAL_CSV_TEXT));
+    const changed = structuredClone(original.dataset.draws);
     changed[0].stars = [1, 12];
-    const corrected = await createDrawDataset(changed);
-    await client.fetchQuery(gridStatisticsOptions(grid, original.revision, original.prepared));
-    await client.fetchQuery(gridStatisticsOptions(grid, corrected.revision, corrected.prepared));
-    expect(evaluate).toHaveBeenCalledTimes(2);
+    const corrected = createAnalysisFetch(changed);
+    const fetch = vi.fn(original);
+    vi.stubGlobal('fetch', fetch);
+    await client.fetchQuery(gridStatisticsOptions(grid, original.dataset.revision));
+    fetch.mockImplementation(corrected);
+    await client.fetchQuery(gridStatisticsOptions(grid, corrected.dataset.revision));
+    expect(fetch).toHaveBeenCalledTimes(2);
     client.clear();
-    await client.fetchQuery(gridStatisticsOptions(grid, corrected.revision, corrected.prepared));
-    expect(evaluate).toHaveBeenCalledTimes(3);
+    await client.fetchQuery(gridStatisticsOptions(grid, corrected.dataset.revision));
+    expect(fetch).toHaveBeenCalledTimes(3);
     client.clear();
   });
 });

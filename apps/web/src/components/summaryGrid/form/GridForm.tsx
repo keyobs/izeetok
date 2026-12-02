@@ -1,5 +1,5 @@
 import styles from './GridForm.module.scss';
-import type { Grid } from '../../../analysis/grid/Grid.ts';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
 import { useGridInput } from './useGridInput.ts';
 import GridInput from './GridInput.tsx';
 

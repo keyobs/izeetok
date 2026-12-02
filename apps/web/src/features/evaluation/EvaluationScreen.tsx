@@ -1,4 +1,4 @@
-import type { ReadingMatrixLabel } from '../../analysis/scoring/evaluateGrid.ts';
+import type { ReadingMatrixLabel } from '@izeetok/analysis/scoring/evaluateGrid';
 import { VARIATION_DESCRIPTIONS, VARIATION_LABELS } from '../../analysis/variationLabels.ts';
 import DataLoadError from '../../components/dataLoadError/DataLoadError.tsx';
 import type { EvaluationPageViewModel } from './useEvaluationPage.ts';

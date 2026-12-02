@@ -1,7 +1,10 @@
+import { mockAnalysisApi } from './analysisApiFixture.ts';
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ context }) => { await mockAnalysisApi(context); });
+
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/**', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/**', (route) => route.request().url().includes('/analysis/') ? route.fallback() : route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
   await page.addInitScript(() => {
     localStorage.setItem('izeetok:evaluated-grid', JSON.stringify({ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }));
   });

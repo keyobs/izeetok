@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseFdjCsv } from '../../data/parseFdjCsv.ts';
-import { parseGrid } from '../grid/Grid.ts';
-import type { Draw } from '../draw/Draw.ts';
-import { prepareHistory } from '../draw/prepareHistory.ts';
-import { classifyReading, evaluateGrid, evaluatePreparedGrid } from './evaluateGrid.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import { prepareHistory } from '@izeetok/analysis/draw/prepareHistory';
+import { classifyReading, evaluateGrid, evaluatePreparedGrid } from '@izeetok/analysis/scoring/evaluateGrid';
 
 const REAL_CSV_PATH = resolve(process.cwd(), 'public/results/euromillions_202002.csv');
 const history = parseFdjCsv(readFileSync(REAL_CSV_PATH, 'utf8'));

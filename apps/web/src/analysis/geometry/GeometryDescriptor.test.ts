@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseGrid } from '../grid/Grid.ts';
-import { buildGeometryDescriptor } from './GeometryDescriptor.ts';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
+import { buildGeometryDescriptor } from '@izeetok/analysis/geometry/GeometryDescriptor';
 
 describe('buildGeometryDescriptor', () => {
   it('mirrors the underlying FeatureVector values in the V1-spec shape', () => {

@@ -1,6 +1,6 @@
-import type { Draw } from '../draw/Draw.ts';
-import type { Grid } from '../grid/Grid.ts';
-import { parseGrid } from '../grid/Grid.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
 import { createSeededRandom } from '../random/seededRandom.ts';
 import type { Strategy, StrategyRule, StrategyRuleParams } from './Strategy.ts';
 

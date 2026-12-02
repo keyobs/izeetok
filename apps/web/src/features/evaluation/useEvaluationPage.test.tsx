@@ -1,8 +1,8 @@
+import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { REAL_CSV_TEXT } from '../../testing/testCsvFixture.ts';
 import EvaluatedGridProvider from '../../providers/EvaluatedGridProvider.tsx';
 import { useEvaluationPage } from './useEvaluationPage.ts';
 
@@ -24,7 +24,7 @@ describe('useEvaluationPage', () => {
   });
 
   it('computes scores and variations once a grid is already evaluated', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }));
 
     const { result } = renderHook(() => useEvaluationPage(), { wrapper });
@@ -34,7 +34,7 @@ describe('useEvaluationPage', () => {
   });
 
   it('has no grid and no scores when nothing has been evaluated yet', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(REAL_CSV_TEXT)));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     const { result } = renderHook(() => useEvaluationPage(), { wrapper });
 

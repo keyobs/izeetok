@@ -6,10 +6,12 @@ import { createDrawRepository } from './draws/drawRepository.js';
 import { createUserRepository } from './users/userRepository.js';
 import { createSessionRepository } from './auth/sessionRepository.js';
 import { createAuthentication } from './auth/authentication.js';
+import { createAnalysisService } from './analysis/analysisService.js';
 
 const config = readConfig(process.env);
 const database = createDatabase(config.databaseUrl);
 const app = buildApp({
+  analysis: createAnalysisService(database),
   draws: createDrawRepository(database),
   checkDatabase: async () => { await database.$queryRaw`SELECT 1`; },
   closeDatabase: () => database.$disconnect(),

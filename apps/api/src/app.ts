@@ -10,6 +10,8 @@ import { registerProfileRoutes } from './users/profileRoutes.js';
 import { registerAuthRoutes } from './auth/routes.js';
 import type { Authentication } from './auth/authentication.js';
 import { sessionMetadataHeaders } from './auth/cookies.js';
+import type { AnalysisService } from './analysis/analysisService.js';
+import { registerAnalysisRoutes } from './analysis/routes.js';
 
 interface AppOptions {
   draws: DrawRepository;
@@ -19,6 +21,7 @@ interface AppOptions {
   logger?: boolean;
   userManagement?: UserManagement;
   authentication?: Authentication;
+  analysis?: AnalysisService;
 }
 
 export const buildApp = (options: AppOptions) => {
@@ -53,6 +56,7 @@ export const buildApp = (options: AppOptions) => {
   });
   if (options.closeDatabase) app.addHook('onClose', options.closeDatabase);
   registerDrawRoutes(app, options.draws);
+  if (options.analysis) registerAnalysisRoutes(app, options.analysis, options.corsOrigins);
   if (options.userManagement) {
     if (options.authentication) registerAuthRoutes(app, options.authentication, options.userManagement, options.corsOrigins);
     registerProfileRoutes(app, options.userManagement, options.corsOrigins, options.authentication);

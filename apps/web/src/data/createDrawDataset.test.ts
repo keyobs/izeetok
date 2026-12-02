@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Draw } from '../analysis/draw/Draw.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
 import { createDrawDataset } from './createDrawDataset.ts';
 
 const draws: Draw[] = [

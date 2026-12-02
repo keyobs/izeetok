@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseFdjCsv } from '../../data/parseFdjCsv.ts';
-import { prepareHistory } from '../../analysis/draw/prepareHistory.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
+import { prepareHistory } from '@izeetok/analysis/draw/prepareHistory';
 import { discoverStructure } from './discoverStructure.ts';
 import type { DiscoveryConfig } from './discoverStructure.ts';
 

@@ -1,4 +1,4 @@
-import type { Draw } from '../draw/Draw.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
 import { proposeBaselineGrid } from './baselines.ts';
 import type { DateRange } from './runWalkForwardBacktest.ts';
 import { runWalkForwardBacktest } from './runWalkForwardBacktest.ts';

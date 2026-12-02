@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseGrid } from '../grid/Grid.ts';
-import { FEATURE_KEYS, extractFeatures, featureVectorToArray } from './FeatureExtractor.ts';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
+import { FEATURE_KEYS, extractFeatures, featureVectorToArray } from '@izeetok/analysis/features/FeatureExtractor';
 
 describe('extractFeatures', () => {
   it('is deterministic for the same grid', () => {

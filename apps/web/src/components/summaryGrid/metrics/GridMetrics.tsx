@@ -1,7 +1,7 @@
 import styles from './GridMetrics.module.scss';
 import { useId } from 'react';
-import type { Draw } from '../../../analysis/draw/Draw.ts';
-import type { EvaluationScores } from '../../../analysis/scoring/evaluateGrid.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { EvaluationScores } from '@izeetok/analysis/scoring/evaluateGrid';
 import BubbleHelper from '../../feedbacks/BubbleHelper.tsx';
 import GridHistoryStat from './GridHistoryStat.tsx';
 import GridScoreStat from './GridScoreStat.tsx';

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseFdjCsv } from '../data/parseFdjCsv.ts';
-import { parseGrid } from './grid/Grid.ts';
-import { generateVariations } from './generateVariations.ts';
+import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
+import { generateVariations } from '@izeetok/analysis/generateVariations';
 
 const REAL_CSV_PATH = resolve(process.cwd(), 'public/results/euromillions_202002.csv');
 const history = parseFdjCsv(readFileSync(REAL_CSV_PATH, 'utf8'));

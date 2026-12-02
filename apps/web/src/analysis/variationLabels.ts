@@ -1,4 +1,4 @@
-import type { VariationKind } from './generateVariations.ts';
+import type { VariationKind } from '@izeetok/analysis/generateVariations';
 
 export const VARIATION_LABELS: Record<VariationKind, string> = {
   'structurally-common': 'Structurellement courante',

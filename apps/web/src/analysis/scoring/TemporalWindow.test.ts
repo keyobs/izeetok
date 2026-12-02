@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Draw } from '../draw/Draw.ts';
-import { filterByWindow, latestDrawDate } from './TemporalWindow.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import { filterByWindow, latestDrawDate } from '@izeetok/analysis/scoring/TemporalWindow';
 
 const drawOn = (date: string): Draw => ({
   id: date,

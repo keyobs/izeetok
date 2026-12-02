@@ -1,4 +1,4 @@
-import type { Draw } from '../analysis/draw/Draw.ts';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
 
 export interface DrawRepository {
   getLatest(limit: number): Promise<Draw[]>;

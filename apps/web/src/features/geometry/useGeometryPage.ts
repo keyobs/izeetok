@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDraws } from '../../hooks/useDraws.ts';
 import { useEvaluatedGrid } from '../../providers/EvaluatedGridContext.tsx';
-import type { GridVariation } from '../../analysis/generateVariations.ts';
-import type { Draw } from '../../analysis/draw/Draw.ts';
-import type { Grid } from '../../analysis/grid/Grid.ts';
-import type { NearestNeighbor } from '../../analysis/geometry/nearestNeighbors.ts';
+import type { GridVariation } from '@izeetok/analysis/generateVariations';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import type { NearestNeighbor } from '@izeetok/analysis/geometry/nearestNeighbors';
 import { DECADE_LABELS, geometryHistoryOptions, geometryReferenceOptions } from './geometryQueries.ts';
 
 export type ReferenceSource = 'latest' | 'evaluated' | 'custom';

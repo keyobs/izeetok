@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Grid } from '../analysis/grid/Grid.ts';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
 
 export interface EvaluatedGridContextValue {
   evaluatedGrid: Grid | null;
