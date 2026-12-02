@@ -1,0 +1,3 @@
+export const ACCESS_LIFETIME_MS = 12 * 60 * 60_000;
+export const REFRESH_LIFETIME_MS = 5 * 86_400_000;
+export const SESSION_LIFETIME_MS = 30 * 86_400_000;

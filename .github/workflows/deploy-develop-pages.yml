@@ -41,8 +41,7 @@ jobs:
       - name: Setup pnpm + Node.js
         uses: pnpm/setup@v2
         with:
-          version: 11.0.9
-          runtime: node@24
+          runtime: node@26
           install: false
 
       - name: Configure private registry auth
@@ -58,12 +57,12 @@ jobs:
         run: pnpm build
 
       - name: SPA fallback for GitHub Pages (no server-side rewrites there)
-        run: cp dist/index.html dist/404.html
+        run: cp apps/web/dist/index.html apps/web/dist/404.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ./dist
+          path: ./apps/web/dist
 
   deploy:
     name: Deploy to GitHub Pages

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [
+    ".oxlintrc.json",
+    ".env*"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "env": [
+        "VITE_*"
+      ]
+    },
+    "check": {
+      "dependsOn": [
+        "^check",
+        "^build"
+      ]
+    },
+    "lint": {
+      "dependsOn": [
+        "^lint"
+      ]
+    },
+    "test:run": {
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "dev": {
+      "persistent": true,
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "PORT",
+        "HOST",
+        "CORS_ORIGINS",
+        "NODE_ENV"
+      ]
+    },
+    "test": {
+      "persistent": true,
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "lint:fix": {
+      "cache": false
+    },
+    "test:e2e": {
+      "dependsOn": [
+        "^build"
+      ],
+      "cache": false
+    },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "passThroughEnv": ["TEST_DATABASE_URL"]
+    },
+    "db:migrate": {
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL"
+      ]
+    },
+    "db:deploy": {
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL"
+      ]
+    },
+    "db:studio": {
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL"
+      ],
+      "persistent": true
+    },
+    "@izeetok/database#build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**",
+        "generated/prisma/**"
+      ]
+    },
+    "@izeetok/database#check": {
+      "dependsOn": [
+        "build"
+      ]
+    }
+  }
+}

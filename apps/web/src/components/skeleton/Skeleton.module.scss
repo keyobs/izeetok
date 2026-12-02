@@ -1,0 +1,14 @@
+.block {
+  background: var(--border);
+  border-radius: var(--radius-md);
+  max-width: 100%;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block { animation: none; }
+}

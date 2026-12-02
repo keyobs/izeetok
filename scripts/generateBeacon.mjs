@@ -22,7 +22,7 @@ function checkoutCommit() {
 // The checkout SHA is used locally and for manually selected Pages refs.
 const environment = process.env.PULSEPIT_ENV || process.env.VERCEL_ENV || 'development';
 await writeBeaconManifest(
-  fileURLToPath(new URL('../dist/pulsepit-deployment.json', import.meta.url)),
+  fileURLToPath(new URL('../apps/web/dist/pulsepit-deployment.json', import.meta.url)),
   {
     name: app.name,
     version: app.version,

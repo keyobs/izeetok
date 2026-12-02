@@ -1,0 +1,85 @@
+.metrics {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+  min-width: 0;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  margin-bottom: var(--space-3);
+
+  h2 {
+    margin: 0;
+    font: 500 var(--text-xs)/1.5 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-height: 80px;
+  min-width: 0;
+}
+
+.meter {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 var(--text-lg)/1 var(--mono);
+  color: var(--text);
+  pointer-events: none;
+}
+
+.stat .statTitle {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: underline dotted var(--text-muted);
+  text-underline-offset: 4px;
+  color: var(--text);
+}
+
+.stat .historyIcon {
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--text-muted);
+
+  svg { width: 26px; height: 26px; }
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 480px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meter { width: 52px; height: 52px; }
+}
