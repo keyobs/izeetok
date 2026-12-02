@@ -1,0 +1,32 @@
+// Shared, canonical catalogue. No visitor identity or individual activity log.
+model Grid {
+  key            String   @id @db.VarChar(32)
+  numbers        Int[]
+  stars          Int[]
+  descriptor     Json
+  featureVersion String
+  createdAt      DateTime @default(now())
+  evaluations    GridEvaluation[]
+}
+
+model OfficialHistorySnapshot {
+  revision    String   @id @db.VarChar(64)
+  draws       Json
+  isCurrent   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  evaluations GridEvaluation[]
+}
+
+model GridEvaluation {
+  id               String   @id @default(uuid()) @db.Uuid
+  gridKey          String   @db.VarChar(32)
+  grid             Grid     @relation(fields: [gridKey], references: [key], onDelete: Restrict)
+  historyRevision  String   @db.VarChar(64)
+  history          OfficialHistorySnapshot @relation(fields: [historyRevision], references: [revision], onDelete: Restrict)
+  algorithmVersion String
+  result           Json
+  createdAt        DateTime @default(now())
+
+  @@unique([gridKey, historyRevision, algorithmVersion])
+  @@index([historyRevision])
+}
