@@ -1,0 +1,154 @@
+name: Deploy API to Vercel
+
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+    inputs:
+      initialize_draws:
+        description: "Import the committed official draw CSV after migrations"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: api-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test.yml
+    with:
+      ref: ${{ github.sha }}
+
+  deploy:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ github.ref_name == 'main' && 'Production' || 'Preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_CLI_VERSION: '68.2.0'
+      VERCEL_ENVIRONMENT: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID_API }}
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Validate deployment configuration
+        env:
+          NEON_DIRECT_DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+        run: |
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID NEON_DIRECT_DATABASE_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub environment setting: $name"
+              exit 1
+            fi
+          done
+
+      - name: Setup pnpm + Node.js
+        uses: pnpm/setup@v2
+        with:
+          runtime: node@26
+          install: false
+
+      - name: Configure private registry auth
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> .npmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Run from the repository root; the linked project's Root Directory is apps/api.
+      - name: Pull API project settings
+        run: >-
+          pnpm dlx "vercel@$VERCEL_CLI_VERSION" pull --yes
+          --environment="$VERCEL_ENVIRONMENT" --git-branch="$GITHUB_REF_NAME"
+          --token="$VERCEL_TOKEN"
+
+      - name: Verify API project root
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const project = JSON.parse(readFileSync(".vercel/project.json", "utf8"));
+            if (project.settings?.rootDirectory !== "apps/api") {
+              throw new Error("The API Vercel project must use apps/api as its Root Directory");
+            }
+          '
+
+      - name: Build API deployment
+        run: |
+          flags=()
+          if [ "$VERCEL_ENVIRONMENT" = production ]; then flags+=(--prod); fi
+          pnpm dlx "vercel@$VERCEL_CLI_VERSION" build "${flags[@]}" --token="$VERCEL_TOKEN"
+
+      - name: Apply database migrations
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+        run: pnpm --filter @izeetok/database db:deploy
+
+      - name: Initialize official draw history
+        if: github.event_name == 'workflow_dispatch' && inputs.initialize_draws
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+          NODE_ENV: production
+        run: pnpm --filter @izeetok/api import:draws
+
+      - name: Deploy API
+        id: deploy
+        run: |
+          flags=()
+          if [ "$VERCEL_ENVIRONMENT" = production ]; then flags+=(--prod); fi
+          url="$(pnpm dlx "vercel@$VERCEL_CLI_VERSION" deploy --prebuilt --yes "${flags[@]}" --token="$VERCEL_TOKEN")"
+          DEPLOYMENT_URL="$url" node --input-type=module -e '
+            const url = new URL(process.env.DEPLOYMENT_URL);
+            if (url.protocol !== "https:" || !url.hostname.endsWith(".vercel.app") || url.pathname !== "/") {
+              throw new Error("Unexpected Vercel deployment URL");
+            }
+          '
+          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
+
+      - name: Check database readiness
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          headers=()
+          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            headers+=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
+          fi
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 \
+            --max-time 30 "${headers[@]}" "$DEPLOYMENT_URL/health/ready" \
+            --output /tmp/api-readiness.json
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const body = JSON.parse(readFileSync("/tmp/api-readiness.json", "utf8"));
+            if (body.status !== "ok") throw new Error("API database readiness check failed");
+          '
+
+      - name: Assign stable staging domain
+        if: github.ref_name == 'develop' && vars.VERCEL_API_STAGING_DOMAIN != ''
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+          STAGING_DOMAIN: ${{ vars.VERCEL_API_STAGING_DOMAIN }}
+        run: >-
+          pnpm dlx "vercel@$VERCEL_CLI_VERSION" alias set "$DEPLOYMENT_URL" "$STAGING_DOMAIN"
+          --token="$VERCEL_TOKEN"
+
+      - name: Write deployment summary
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          printf 'API environment: %s\n\nDeployment: %s\n\nCommit: %s\n' \
+            "$VERCEL_ENVIRONMENT" "$DEPLOYMENT_URL" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

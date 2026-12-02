@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastify",
+  "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@izeetok/api",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "git": {
+    "deploymentEnabled": false
+  }
+}
