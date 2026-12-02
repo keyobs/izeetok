@@ -3,7 +3,7 @@ import type { Database } from '@izeetok/database';
 import type { Draw } from '@izeetok/analysis/draw/Draw';
 import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
 import { jsonObjectSchema } from '@izeetok/analysis/contracts';
-import { ensureCatalogueGrid } from '../analysis/catalogue.js';
+import { ensureCatalogueGrids } from '../analysis/catalogue.js';
 
 export const importDraws = async (database: Database, csv: string) => {
   const run = await database.importRun.create({ data: { source: 'fdj-csv' } });
@@ -12,21 +12,25 @@ export const importDraws = async (database: Database, csv: string) => {
     return await database.$transaction(async (tx) => {
       // Serialize imports, including across API/CLI processes, before publishing a snapshot.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('official-draw-import'))::text`;
-      let insertedCount = 0;
+      const existing = new Map((await tx.draw.findMany({
+        where: { id: { in: draws.map((draw) => draw.id) } },
+      })).map((draw) => [draw.id, draw]));
+      const additions = [];
       let updatedCount = 0;
       for (const draw of draws) {
-        const existing = await tx.draw.findUnique({ where: { id: draw.id } });
+        const previous = existing.get(draw.id);
         const data = { date: new Date(`${draw.date}T00:00:00.000Z`), numbers: draw.numbers, stars: draw.stars, source: draw.source };
-        if (!existing) {
-          await tx.draw.create({ data: { id: draw.id, ...data } });
-          insertedCount += 1;
-        } else if (existing.date.getTime() !== data.date.getTime() || existing.source !== data.source
-          || existing.numbers.join(',') !== draw.numbers.join(',') || existing.stars.join(',') !== draw.stars.join(',')) {
+        if (!previous) {
+          additions.push({ id: draw.id, ...data });
+        } else if (previous.date.getTime() !== data.date.getTime() || previous.source !== data.source
+          || previous.numbers.join(',') !== draw.numbers.join(',') || previous.stars.join(',') !== draw.stars.join(',')) {
           await tx.draw.update({ where: { id: draw.id }, data });
           updatedCount += 1;
         }
-        await ensureCatalogueGrid(tx, draw);
       }
+      // Initial imports use bulk inserts instead of thousands of network round trips.
+      const insertedCount = additions.length ? (await tx.draw.createMany({ data: additions })).count : 0;
+      await ensureCatalogueGrids(tx, draws);
       // Import additions/corrections without deleting official draws absent from this CSV.
       const rows = await tx.draw.findMany({ orderBy: [{ date: 'desc' }, { id: 'asc' }] });
       const history: Draw[] = rows.map((row) => ({
@@ -43,7 +47,11 @@ export const importDraws = async (database: Database, csv: string) => {
       return { runId: run.id, insertedCount, updatedCount, totalDraws: history.length, revision };
     }, { timeout: 60_000, maxWait: 10_000 });
   } catch (error: unknown) {
-    await database.importRun.update({ where: { id: run.id }, data: { status: 'FAILED', finishedAt: new Date(), error: 'Import rejected; no official history changes applied' } });
+    try {
+      await database.importRun.update({ where: { id: run.id }, data: { status: 'FAILED', finishedAt: new Date(), error: 'Import rejected; no official history changes applied' } });
+    } catch {
+      // Preserve the original failure if the database also rejects the audit update.
+    }
     throw error;
   }
 };

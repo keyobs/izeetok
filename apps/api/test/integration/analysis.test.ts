@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createDatabase } from '@izeetok/database';
-import { EVALUATION_VERSION } from '@izeetok/analysis/grid/GridEvaluation';
+import { EVALUATION_VERSION, FEATURE_VERSION } from '@izeetok/analysis/grid/GridEvaluation';
 import { importDraws } from '../../src/draws/importDraws.js';
 import { createAnalysisService, HistoryChangedError } from '../../src/analysis/analysisService.js';
 
@@ -12,9 +12,9 @@ if (!connectionString) throw new Error('TEST_DATABASE_URL is required for integr
 test('CSV import, concurrent canonical evaluations and corrected official history use real transactions', async () => {
   const database = createDatabase(connectionString);
   const prefix = randomUUID().replaceAll('-', '');
-  const ids = [`fixture-${prefix}-1`, `fixture-${prefix}-2`];
+  const ids = [`fixture-${prefix}-1`, `fixture-${prefix}-2`, `fixture-${prefix}-3`];
   const header = 'annee_numero_de_tirage;date_de_tirage;boules_gagnantes_en_ordre_croissant;etoiles_gagnantes_en_ordre_croissant';
-  const csv = `${header}\n${ids[0]};14/07/2096;-1-10-20-30-50-;-1-12-\n${ids[1]};17/07/2096;-5-15-25-35-45-;-2-8-\n`;
+  const csv = `${header}\n${ids[0]};14/07/2096;-1-10-20-30-50-;-1-12-\n${ids[1]};17/07/2096;-5-15-25-35-45-;-2-8-\n${ids[2]};20/07/2096;-1-10-20-30-50-;-1-12-\n`;
   const previous = await database.officialHistorySnapshot.findFirst({ where: { isCurrent: true } });
   const keysBefore = new Set((await database.grid.findMany({ select: { key: true } })).map(({ key }) => key));
   const runsBefore = new Set((await database.importRun.findMany({ select: { id: true } })).map(({ id }) => id));
@@ -22,11 +22,15 @@ test('CSV import, concurrent canonical evaluations and corrected official histor
   try {
     const first = await importDraws(database, csv);
     revisions.push(first.revision);
-    assert.equal(first.insertedCount, 2);
+    assert.equal(first.insertedCount, 3);
+    const sharedKey = '1,10,20,30,50|1,12';
+    assert.equal(await database.grid.count({ where: { key: sharedKey } }), 1);
+    await database.grid.update({ where: { key: sharedKey }, data: { featureVersion: 'fixture-outdated' } });
     const repeated = await importDraws(database, csv);
     assert.equal(repeated.insertedCount, 0);
     assert.equal(repeated.updatedCount, 0);
     assert.equal(repeated.revision, first.revision);
+    assert.equal((await database.grid.findUniqueOrThrow({ where: { key: sharedKey } })).featureVersion, FEATURE_VERSION);
     const service = createAnalysisService(database);
     const anotherInstance = createAnalysisService(database);
     const input = { numbers: [3, 7, 19, 31, 42] as [number, number, number, number, number], stars: [2, 9] as [number, number] };
@@ -34,7 +38,7 @@ test('CSV import, concurrent canonical evaluations and corrected official histor
     const [a, b] = await Promise.all([service.evaluate(input, first.revision), anotherInstance.evaluate(reordered, first.revision)]);
     assert.deepEqual(a, b);
     assert.equal(await database.gridEvaluation.count({ where: { gridKey: a.gridKey, historyRevision: first.revision, algorithmVersion: EVALUATION_VERSION } }), 1);
-    assert.equal(await database.draw.count({ where: { id: { in: ids } } }), 2);
+    assert.equal(await database.draw.count({ where: { id: { in: ids } } }), 3);
     assert.equal(await database.grid.count({ where: { key: a.gridKey } }), 1);
     const corrected = await importDraws(database, csv.replace('-1-10-20-30-50-', '-2-10-20-30-50-'));
     revisions.push(corrected.revision);
@@ -49,7 +53,7 @@ test('CSV import, concurrent canonical evaluations and corrected official histor
     await assert.rejects(() => importDraws(database, csv.replace(ids[1], `fixture-${prefix}-conflict`)));
     assert.equal((await service.history()).revision, corrected.revision);
     assert.equal((await database.draw.findUniqueOrThrow({ where: { id: ids[0] } })).numbers[0], 2);
-    assert.equal(await database.draw.count({ where: { id: { in: ids } } }), 2);
+    assert.equal(await database.draw.count({ where: { id: { in: ids } } }), 3);
   } finally {
     await database.$transaction(async (tx) => {
       await tx.gridEvaluation.deleteMany({ where: { historyRevision: { in: revisions } } });
