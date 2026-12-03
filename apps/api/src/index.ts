@@ -1,4 +1,5 @@
 import './loadEnv.js';
+import { existsSync, readFileSync } from 'node:fs';
 // Vercel requires a direct framework import in its detected entrypoint.
 import 'fastify';
 import { createDatabase } from '@izeetok/database';
@@ -13,6 +14,10 @@ import { createAnalysisService } from './analysis/analysisService.js';
 const config = readConfig(process.env);
 const database = createDatabase(config.databaseUrl);
 const app = buildApp({
+  // The same path works from src/index.ts on Vercel and dist/index.js locally.
+  deploymentManifest: existsSync(new URL('../dist/pulsepit-deployment.json', import.meta.url))
+    ? readFileSync(new URL('../dist/pulsepit-deployment.json', import.meta.url), 'utf8')
+    : undefined,
   analysis: createAnalysisService(database),
   draws: createDrawRepository(database),
   checkDatabase: async () => { await database.$queryRaw`SELECT 1`; },
