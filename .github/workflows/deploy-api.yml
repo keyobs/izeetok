@@ -72,11 +72,15 @@ jobs:
 
       # Run from the repository root; the linked project's Root Directory is apps/api.
       - name: Pull API project settings
-        run: >-
-          pnpm dlx "vercel@$VERCEL_CLI_VERSION" pull --yes
-          --environment="$VERCEL_ENVIRONMENT" --git-branch="$GITHUB_REF_NAME"
-          --local-config=apps/api/vercel.json
-          --token="$VERCEL_TOKEN"
+        run: |
+          flags=()
+          # Branch-specific environment overrides are only supported for Preview.
+          if [ "$VERCEL_ENVIRONMENT" = preview ]; then
+            flags+=(--git-branch="$GITHUB_REF_NAME")
+          fi
+          pnpm dlx "vercel@$VERCEL_CLI_VERSION" pull --yes \
+            --environment="$VERCEL_ENVIRONMENT" "${flags[@]}" \
+            --local-config=apps/api/vercel.json --token="$VERCEL_TOKEN"
 
       - name: Verify API project root
         run: |
