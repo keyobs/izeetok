@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { buildApp } from '../src/app.js';
+import { buildApp } from '../src/buildApp.js';
 import type { DrawDto, DrawQuery, DrawRepository } from '../src/draws/drawRepository.js';
 
 const draw: DrawDto = {

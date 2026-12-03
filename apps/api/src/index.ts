@@ -1,6 +1,6 @@
 import './loadEnv.js';
 import { createDatabase } from '@izeetok/database';
-import { buildApp } from './app.js';
+import { buildApp } from './buildApp.js';
 import { readConfig } from './config.js';
 import { createDrawRepository } from './draws/drawRepository.js';
 import { createUserRepository } from './users/userRepository.js';
@@ -41,3 +41,5 @@ try {
   await app.close();
   process.exitCode = 1;
 }
+
+export default app;

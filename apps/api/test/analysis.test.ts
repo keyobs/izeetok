@@ -4,7 +4,7 @@ import type { Draw } from '@izeetok/analysis/draw/Draw';
 import { prepareHistory } from '@izeetok/analysis/draw/prepareHistory';
 import { evaluateGridResult, EVALUATION_VERSION } from '@izeetok/analysis/grid/GridEvaluation';
 import { gridKey } from '@izeetok/analysis/grid/gridKey';
-import { buildApp } from '../src/app.js';
+import { buildApp } from '../src/buildApp.js';
 import { HistoryChangedError, HistoryUnavailableError } from '../src/analysis/analysisService.js';
 
 const revision = 'a'.repeat(64);
