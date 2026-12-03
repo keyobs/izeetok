@@ -48,3 +48,12 @@ jobs:
 
       - name: Run E2E tests
         run: pnpm test:e2e
+
+      - name: Upload E2E failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-failure-diagnostics
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { test, type TestContext } from 'node:test';
-import { buildApp } from '../src/app.js';
+import { buildApp } from '../src/buildApp.js';
 import type { UserDto, UserRepository } from '../src/users/userRepository.js';
 
 const ownId = '33333333-3333-4333-8333-333333333333';

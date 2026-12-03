@@ -71,10 +71,13 @@ test('account: restores the profile, saves the name and confirms deletion', asyn
   await expect(page.getByTestId('account-name-input')).toHaveValue('Alice');
   await page.getByLabel('Nom d’utilisateur', { exact: true }).fill('Camille');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Votre nom d’utilisateur a été enregistré.');
   await expect(page.getByTestId('account-name-input')).toHaveValue('Camille');
   await page.reload();
   await expect(page.getByTestId('account-name-input')).toHaveValue('Camille');
   await page.getByTestId('account-delete-button').click();
+  await expect(page.getByTestId('account-delete-button')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('form', { name: 'Supprimer mon compte', exact: true })).toBeVisible();
   await page.getByTestId('account-delete-submit').click();
   expect(deleted).toBe(false);
   await page.getByLabel('Saisissez SUPPRIMER pour confirmer').fill('SUPPRIMER');

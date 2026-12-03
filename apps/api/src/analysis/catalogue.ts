@@ -19,3 +19,31 @@ export const ensureCatalogueGrid = async (tx: Prisma.TransactionClient, input: G
   });
   return descriptor;
 };
+
+export const ensureCatalogueGrids = async (tx: Prisma.TransactionClient, inputs: Grid[]) => {
+  const grids = new Map(inputs.map((input) => {
+    const grid = parseGrid(input);
+    return [gridKey(grid)!, grid] as const;
+  }));
+  const existing = await tx.grid.findMany({
+    where: { key: { in: [...grids.keys()] } },
+    select: { key: true, featureVersion: true, descriptor: true },
+  });
+  const cached = new Map(existing.map((row) => [row.key, row]));
+  const additions = [];
+  for (const [key, grid] of grids) {
+    const row = cached.get(key);
+    if (row?.featureVersion === FEATURE_VERSION) {
+      descriptorSchema.parse(row.descriptor);
+      continue;
+    }
+    const descriptor = jsonObjectSchema.parse(buildGeometryDescriptor(grid));
+    if (row) {
+      await tx.grid.update({ where: { key }, data: { descriptor, featureVersion: FEATURE_VERSION } });
+    } else {
+      additions.push({ key, ...grid, descriptor, featureVersion: FEATURE_VERSION });
+    }
+  }
+  // Concurrent evaluations may insert a missing grid after the initial read.
+  if (additions.length) await tx.grid.createMany({ data: additions, skipDuplicates: true });
+};

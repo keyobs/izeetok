@@ -42,3 +42,6 @@ blob-report
 # Turborepo task cache
 .turbo
 .neon
+
+# Local project documentation
+/docs/

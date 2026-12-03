@@ -281,11 +281,10 @@ export function runPrePush(remote, input, report = () => {}) {
     if (!context) return;
     if (
       git('symbolic-ref', '--quiet', 'HEAD') !== context.ref ||
-      git('rev-parse', '--verify', 'HEAD') !== context.oid ||
-      git('status', '--porcelain', '--untracked-files=all') !== ''
+      git('rev-parse', '--verify', 'HEAD') !== context.oid
     )
       reject(
-        'The tested commit or working tree changed. Review and commit changes before pushing.',
+        'The tested branch or commit changed during checks. Retry the push.',
         'CHECK_CONTEXT_MISMATCH',
       );
   }

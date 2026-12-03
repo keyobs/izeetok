@@ -75,6 +75,7 @@ jobs:
         run: >-
           pnpm dlx "vercel@$VERCEL_CLI_VERSION" pull --yes
           --environment="$VERCEL_ENVIRONMENT" --git-branch="$GITHUB_REF_NAME"
+          --local-config=apps/api/vercel.json
           --token="$VERCEL_TOKEN"
 
       - name: Verify API project root
@@ -91,7 +92,8 @@ jobs:
         run: |
           flags=()
           if [ "$VERCEL_ENVIRONMENT" = production ]; then flags+=(--prod); fi
-          pnpm dlx "vercel@$VERCEL_CLI_VERSION" build "${flags[@]}" --token="$VERCEL_TOKEN"
+          pnpm dlx "vercel@$VERCEL_CLI_VERSION" build "${flags[@]}" \
+            --local-config=apps/api/vercel.json --token="$VERCEL_TOKEN"
 
       - name: Apply database migrations
         env:
@@ -110,7 +112,8 @@ jobs:
         run: |
           flags=()
           if [ "$VERCEL_ENVIRONMENT" = production ]; then flags+=(--prod); fi
-          url="$(pnpm dlx "vercel@$VERCEL_CLI_VERSION" deploy --prebuilt --yes "${flags[@]}" --token="$VERCEL_TOKEN")"
+          url="$(pnpm dlx "vercel@$VERCEL_CLI_VERSION" deploy --prebuilt --yes "${flags[@]}" \
+            --local-config=apps/api/vercel.json --token="$VERCEL_TOKEN")"
           DEPLOYMENT_URL="$url" node --input-type=module -e '
             const url = new URL(process.env.DEPLOYMENT_URL);
             if (url.protocol !== "https:" || !url.hostname.endsWith(".vercel.app") || url.pathname !== "/") {

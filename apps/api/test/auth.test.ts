@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { test, type TestContext } from 'node:test';
-import { buildApp } from '../src/app.js';
+import { buildApp } from '../src/buildApp.js';
 import type { Authentication, SessionTokens } from '../src/auth/authentication.js';
 import { hashPassword, verifyPassword } from '../src/auth/password.js';
 import { EmailAlreadyExistsError } from '../src/users/userRepository.js';

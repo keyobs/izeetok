@@ -1,6 +1,8 @@
 import './loadEnv.js';
+// Vercel requires a direct framework import in its detected entrypoint.
+import 'fastify';
 import { createDatabase } from '@izeetok/database';
-import { buildApp } from './app.js';
+import { buildApp } from './buildApp.js';
 import { readConfig } from './config.js';
 import { createDrawRepository } from './draws/drawRepository.js';
 import { createUserRepository } from './users/userRepository.js';
@@ -34,10 +36,10 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
-try {
-  await app.listen({ port: config.port, host: config.host });
-} catch (error) {
+// Vercel captures listen() without emitting "listening" during module import.
+app.listen({ port: config.port, host: config.host }, (error) => {
+  if (!error) return;
   app.log.error(error);
-  await app.close();
+  void app.close().catch((closeError: unknown) => app.log.error(closeError));
   process.exitCode = 1;
-}
+});

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createDatabase } from '@izeetok/database';
-import { buildApp } from '../../src/app.js';
+import { buildApp } from '../../src/buildApp.js';
 import { createAuthentication } from '../../src/auth/authentication.js';
 import { createSessionRepository } from '../../src/auth/sessionRepository.js';
 import { createDrawRepository } from '../../src/draws/drawRepository.js';
