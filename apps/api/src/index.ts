@@ -36,12 +36,10 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
-try {
-  await app.listen({ port: config.port, host: config.host });
-} catch (error) {
+// Vercel captures listen() without emitting "listening" during module import.
+app.listen({ port: config.port, host: config.host }, (error) => {
+  if (!error) return;
   app.log.error(error);
-  await app.close();
+  void app.close().catch((closeError: unknown) => app.log.error(closeError));
   process.exitCode = 1;
-}
-
-export default app;
+});
