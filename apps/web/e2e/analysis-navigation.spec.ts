@@ -51,8 +51,12 @@ test('shares completed Discovery across navigation and keeps all scatter points 
 
 test('allows navigation while Discovery is loading and retries a worker failure', async ({ page }) => {
   let fail = true;
-  await page.route('**/discovery.worker.ts*', (route) => {
+  let releaseWorker = () => {};
+  const workerMayLoad = new Promise<void>((resolve) => { releaseWorker = resolve; });
+  page.on('close', releaseWorker);
+  await page.route('**/discovery.worker*', async (route) => {
     if (fail) return route.fulfill({ status: 500, body: 'Worker unavailable' });
+    await workerMayLoad;
     return route.continue();
   });
   await page.goto('/discovery');
@@ -63,6 +67,7 @@ test('allows navigation while Discovery is loading and retries a worker failure'
   await expect(page.getByTestId('discovery-skeleton')).toBeVisible();
   await page.getByRole('link', { name: 'Évaluation', exact: true }).click();
   await expect(page.getByTestId('evaluation-results')).toBeVisible();
+  releaseWorker();
   await page.getByRole('link', { name: 'Discovery', exact: true }).click();
   await expect(page.getByTestId('family-card').first()).toBeVisible({ timeout: 15000 });
 });

@@ -4,6 +4,7 @@ const PORT = 5183;
 
 export default defineConfig({
   testDir: './e2e',
+  workers: 2,
   use: {
     baseURL: `http://localhost:${PORT}`,
     channel: 'chrome',
@@ -11,9 +12,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: `pnpm exec vite --port ${PORT}`,
+    command: `pnpm exec vite build --mode e2e && pnpm exec vite preview --port ${PORT} --strictPort`,
+    env: { VITE_API_URL: '/api', VITE_BASE_PATH: '/' },
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: true,
-    timeout: 30_000,
+    reuseExistingServer: false,
+    timeout: 60_000,
   },
 });
