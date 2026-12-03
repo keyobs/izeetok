@@ -69,6 +69,11 @@ packages/analysis/   Shared mathematical analysis
 packages/database/   Prisma schema, migrations and database client
 ```
 
+At startup, `GET /auth/session` returns the profile (200), an anonymous response
+without a body when no auth cookies are present (204), or an authentication
+failure eligible for refresh (401). Anonymous visits make one session request
+and no refresh request. The client starts once under React StrictMode too.
+
 ## Deployment configuration
 
 Frontend environment files belong at the repository root; `.env.example` contains

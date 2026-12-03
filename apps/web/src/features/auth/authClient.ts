@@ -181,6 +181,7 @@ export class AuthClient {
           // Another tab may have rotated the shared cookies while we waited for the lock.
           const probe = await this.raw('/auth/session');
           this.assertCurrent(epoch);
+          if (probe.status === 204) { this.expire(); return false; }
           if (probe.ok) {
             const deadline = readSessionDeadline(probe, this.now());
             if (reason === '401' || (deadline && (deadline.accessExpiresAt - this.now() > HOUR_MS || deadline.accessExpiresAt >= deadline.sessionExpiresAt))) {
@@ -220,6 +221,7 @@ export class AuthClient {
       try {
         const response = await this.apiFetch('/auth/session');
         this.assertCurrent(epoch);
+        if (response.status === 204) { this.expire(); return; }
         if (!response.ok) throw new AuthenticationError(response.status);
         await this.applyResponse(response, epoch);
         const deadline = this.state.session;

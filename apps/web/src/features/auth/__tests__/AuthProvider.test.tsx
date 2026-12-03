@@ -27,6 +27,7 @@ it('restores safely in StrictMode and shares the same user and logout between co
   </QueryClientProvider></StrictMode>);
   const value = `authenticated:${accountFixture.email}`;
   await screen.findAllByText(value);
+  expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/auth/session'))).toHaveLength(1);
   expect(screen.getByTestId('navbar')).toHaveTextContent(value);
   expect(screen.getByTestId('feature')).toHaveTextContent(value);
   queryClient.setQueryData(['private'], 'previous user');
@@ -34,4 +35,15 @@ it('restores safely in StrictMode and shares the same user and logout between co
   expect(screen.getByTestId('navbar')).toHaveTextContent('anonymous:-');
   expect(screen.getByTestId('feature')).toHaveTextContent('anonymous:-');
   expect(queryClient.getQueryData(['private'])).toBeUndefined();
+});
+
+it('checks an anonymous visit only once in StrictMode without refreshing', async () => {
+  const fetcher = vi.fn().mockImplementation(async () => new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', fetcher);
+  render(<StrictMode><QueryClientProvider client={new QueryClient()}>
+    <AuthProvider><Consumer id="anonymous-navbar" /><Consumer id="anonymous-feature" /></AuthProvider>
+  </QueryClientProvider></StrictMode>);
+  await screen.findAllByText('anonymous:-');
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher).toHaveBeenCalledWith('/api/auth/session', expect.objectContaining({ credentials: 'include' }));
 });

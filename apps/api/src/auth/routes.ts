@@ -22,8 +22,14 @@ export const registerAuthRoutes = (app: FastifyInstance, auth: Authentication, m
     };
 
     scope.get('/auth/session', {
-      onRequest: requireSession(management.sessions, management.accessCookieName),
-      schema: { response: { ...errors, 200: userSchema } },
+      onRequest: async (request, reply) => {
+        // An anonymous visit needs no recovery; an expired access cookie may still have a refresh cookie.
+        if (!request.cookies[cookies.accessName] && !request.cookies[cookies.refreshName]) {
+          return reply.code(204).send();
+        }
+        return requireSession(management.sessions, management.accessCookieName)(request, reply);
+      },
+      schema: { response: { ...errors, 200: userSchema, 204: { type: 'null' } } },
     }, async (request, reply) => {
       const principal = request.principal!;
       const user = await management.users.byId(principal.userId);
