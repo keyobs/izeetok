@@ -1,4 +1,6 @@
 import './loadEnv.js';
+// Vercel requires a direct framework import in its detected entrypoint.
+import 'fastify';
 import { createDatabase } from '@izeetok/database';
 import { buildApp } from './buildApp.js';
 import { readConfig } from './config.js';
