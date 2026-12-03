@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "fastify",
-  "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@izeetok/api",
+  "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@izeetok/api && node scripts/generateBeacon.mjs api",
   "installCommand": "cd ../.. && : \"${NODE_AUTH_TOKEN:?Set NODE_AUTH_TOKEN in the API Vercel project}\" && printf '//npm.pkg.github.com/:_authToken=%s\\n' \"$NODE_AUTH_TOKEN\" >> .npmrc && pnpm install --frozen-lockfile",
   "git": {
     "deploymentEnabled": false

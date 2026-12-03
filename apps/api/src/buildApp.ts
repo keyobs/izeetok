@@ -19,6 +19,7 @@ interface AppOptions {
   closeDatabase?: () => Promise<void>;
   corsOrigins: string[];
   logger?: boolean;
+  deploymentManifest?: string;
   userManagement?: UserManagement;
   authentication?: Authentication;
   analysis?: AnalysisService;
@@ -45,6 +46,11 @@ export const buildApp = (options: AppOptions) => {
   });
 
   app.get('/health', async () => ({ status: 'ok' }));
+  if (options.deploymentManifest) {
+    app.get('/pulsepit-deployment.json', async (_request, reply) => {
+      return reply.header('Cache-Control', 'no-store').type('application/json').send(options.deploymentManifest);
+    });
+  }
   app.get('/health/ready', async (request, reply) => {
     try {
       await options.checkDatabase();

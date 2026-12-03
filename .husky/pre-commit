@@ -23,7 +23,7 @@ fi
 
 staged_files="$(git diff --cached --name-only)"
 
-if printf "%s\n" "$staged_files" | grep -E '^\.env(\.|$)' >/dev/null; then
+if printf "%s\n" "$staged_files" | grep -E '^\.env(\.|$)' | grep -v -x '\.env\.example' >/dev/null; then
   echo "❌ Error: You are attempting to commit a .env file!"
   exit 1
 fi

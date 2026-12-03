@@ -85,6 +85,25 @@ test('CORS grants credentialed access only to configured origins', async (t) => 
   assert.equal(denied.headers['access-control-allow-origin'], undefined);
 });
 
+test('deployment metadata is public and independent of database readiness', async (t) => {
+  const manifest = { protocolVersion: 1, app: {
+    name: 'izeetok-api', version: '0.2.0', env: 'production', commit: null, deployedAt: null,
+  } };
+  const app = buildApp({
+    draws: { list: async () => [], latest: async () => null, byId: async () => null },
+    checkDatabase: async () => { throw new Error('database unavailable'); },
+    corsOrigins: [],
+    deploymentManifest: JSON.stringify(manifest),
+  });
+  t.after(() => app.close());
+  const response = await app.inject('/pulsepit-deployment.json');
+  assert.equal(response.statusCode, 200);
+  assert.match(response.headers['content-type'] ?? '', /application\/json/);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.deepEqual(response.json(), manifest);
+  assert.equal((await app.inject('/health/ready')).statusCode, 503);
+});
+
 test('closing the app releases its database connection', async () => {
   let closed = false;
   const app = buildApp({
