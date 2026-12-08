@@ -12,23 +12,35 @@ test('construire une stratégie -> lancer le backtest -> voir les résultats', a
 
   await page.getByTestId('play-rules').click();
 
-  await expect(page.getByTestId('experiment-results')).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId('baseline-comparison').locator('tbody tr')).toHaveCount(5);
-  await expect(page.getByTestId('monte-carlo')).toBeVisible();
-  const firstGrid = page.getByTestId('generated-grid-row').first();
-  await expect(firstGrid).toBeVisible();
+  const panel = page.getByTestId('current-test-panel');
+  await expect(panel).toBeVisible({ timeout: 15000 });
+  const firstDraw = panel.getByTestId('draw-row').first();
+  await expect(firstDraw).toBeVisible();
   for (const axis of ['structure', 'originality', 'temporal', 'confidence']) {
-    await expect(firstGrid.getByTestId(`generated-grid-${axis}`)).toHaveText(/^(100|[1-9]?\d) \/ 100$/);
+    await expect(firstDraw.getByTestId(`draw-score-${axis}`)).toHaveText(/^(100|[1-9]?\d)$/);
   }
-  const downloadPromise = page.waitForEvent('download');
-  await page.getByTestId('export-button').click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^experiment-.*\.json$/);
-  await expect(page.getByTestId('experiment-row')).toHaveCount(1);
-  await expect(page.getByTestId('non-predictive-disclaimer')).toBeVisible();
+
+  await panel.getByTestId('tab-test').click();
+  await expect(panel.getByTestId('recap-rules')).toContainText('numéros au-dessus de 31');
 
   // Play stays off until something the test depends on changes.
   await expect(page.getByTestId('run-experiment-button')).toBeDisabled();
   await page.getByTestId('seed-roll-button').click();
+  await expect(page.getByTestId('run-experiment-button')).toBeEnabled();
+});
+
+test('le test en cours survit au rechargement et se réinitialise', async ({ page }) => {
+  await page.goto('/laboratory');
+  await expect(page.getByTestId('current-test-panel')).toHaveCount(0);
+
+  await page.getByTestId('run-experiment-button').click();
+  await expect(page.getByTestId('current-test-panel')).toBeVisible({ timeout: 15000 });
+
+  await page.reload();
+  await expect(page.getByTestId('current-test-panel')).toBeVisible();
+  await expect(page.getByTestId('run-experiment-button')).toBeDisabled();
+
+  await page.getByTestId('reset-test-button').click();
+  await expect(page.getByTestId('current-test-panel')).toHaveCount(0);
   await expect(page.getByTestId('run-experiment-button')).toBeEnabled();
 });

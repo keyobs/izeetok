@@ -47,7 +47,18 @@
   padding: var(--space-5);
 }
 
+// Form on the left; the current test panel joins on the right once a test
+// exists, and wraps below the form on narrow screens.
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
 .form {
+  flex: 999 1 640px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -130,23 +141,27 @@
 }
 
 .ruleGroups {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
+// Columns follow the width of the form column itself, which shrinks when the
+// current test panel opens: 3 per row when there's room (5 weight rules as
+// 3 + 2), 2 next to the panel, 1 on small screens.
 .ruleGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
 
-  @media (max-width: 900px) {
+  @container (min-width: 520px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  @media (max-width: 560px) {
-    grid-template-columns: minmax(0, 1fr);
+  @container (min-width: 800px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  gap: var(--space-3);
 }
 
 .windowsRow {

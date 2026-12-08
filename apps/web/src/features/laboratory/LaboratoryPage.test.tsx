@@ -5,9 +5,12 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
 import LaboratoryPage from './LaboratoryPage.tsx';
 
-describe('LaboratoryPage', () => {
+// Every run computes descriptive scores for each backtested grid, which is
+// slow under a full parallel test run.
+describe('LaboratoryPage', { timeout: 30000 }, () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    sessionStorage.clear();
   });
 
   it('renders without crashing', () => {
@@ -18,19 +21,29 @@ describe('LaboratoryPage', () => {
     expect(screen.getByRole('heading', { name: 'Laboratoire de stratégies' })).toBeInTheDocument();
   });
 
-  it('runs a backtest and shows results with baselines and Monte Carlo', async () => {
+  it('hides the side panel until a test runs, then shows the draws and the recap', async () => {
     vi.stubGlobal('fetch', createAnalysisFetch());
     const user = userEvent.setup();
 
     renderWithProviders(<LaboratoryPage />);
 
+    expect(screen.queryByTestId('current-test-panel')).not.toBeInTheDocument();
+
     await waitFor(() => expect(screen.getByTestId('run-experiment-button')).toBeEnabled());
     await user.click(screen.getByTestId('run-experiment-button'));
 
-    await waitFor(() => expect(screen.getByTestId('experiment-results')).toBeInTheDocument(), { timeout: 10000 });
-    expect(screen.getByTestId('baseline-comparison').querySelectorAll('tbody tr')).toHaveLength(5);
-    expect(screen.getByTestId('monte-carlo')).toBeInTheDocument();
-    expect(screen.getAllByTestId('experiment-row')).toHaveLength(1);
+    await waitFor(() => expect(screen.getByTestId('current-test-panel')).toBeInTheDocument(), { timeout: 10000 });
+    expect(screen.getByTestId('panel-draws')).toBeInTheDocument();
+    expect(screen.getAllByTestId('draw-row').length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('draw-row').length).toBeLessThanOrEqual(20);
+
+    await user.click(screen.getByTestId('tab-test'));
+    expect(screen.getByTestId('recap-strategy')).toHaveTextContent('Ma stratégie · seed 42');
+    expect(screen.getByTestId('crumb-2')).toHaveAttribute('href', '#regles');
+
+    await user.click(screen.getByTestId('reset-test-button'));
+    expect(screen.queryByTestId('current-test-panel')).not.toBeInTheDocument();
+    expect(screen.getByTestId('run-experiment-button')).toBeEnabled();
   });
 
   it('shows the three sections and disables every Play button once the test has run', async () => {
@@ -47,7 +60,7 @@ describe('LaboratoryPage', () => {
     await waitFor(() => expect(screen.getByTestId('play-rules')).toBeEnabled());
     await user.click(screen.getByTestId('play-rules'));
 
-    await waitFor(() => expect(screen.getByTestId('experiment-results')).toBeInTheDocument(), { timeout: 10000 });
+    await waitFor(() => expect(screen.getByTestId('current-test-panel')).toBeInTheDocument(), { timeout: 10000 });
     for (const testId of playButtons) expect(screen.getByTestId(testId)).toBeDisabled();
 
     // Renaming doesn't change the outcome, so it doesn't re-enable Play.
@@ -56,7 +69,7 @@ describe('LaboratoryPage', () => {
 
     await user.click(screen.getByTestId('rule-toggle-above-31'));
     for (const testId of playButtons) expect(screen.getByTestId(testId)).toBeEnabled();
-  }, 20000);
+  });
 
   it('caps the strategy name at 140 characters', () => {
     vi.stubGlobal('fetch', createAnalysisFetch());
