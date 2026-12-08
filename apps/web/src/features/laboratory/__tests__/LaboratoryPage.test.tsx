@@ -1,5 +1,4 @@
 import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
-import { RECENT_DRAWS } from '../../../testing/recentDrawsFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,7 +12,7 @@ describe('LaboratoryPage', () => {
   });
 
   it('renders without crashing', () => {
-    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<LaboratoryPage />);
 
@@ -21,7 +20,7 @@ describe('LaboratoryPage', () => {
   });
 
   it('hides the side panel until a test runs, then shows the draws and the recap', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const user = userEvent.setup();
 
     renderWithProviders(<LaboratoryPage />);
@@ -50,7 +49,7 @@ describe('LaboratoryPage', () => {
   });
 
   it('shows the three sections and disables every Play button once the test has run', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const user = userEvent.setup();
 
     renderWithProviders(<LaboratoryPage />);
@@ -75,7 +74,7 @@ describe('LaboratoryPage', () => {
   });
 
   it('caps the strategy name at 140 characters', () => {
-    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     renderWithProviders(<LaboratoryPage />);
 

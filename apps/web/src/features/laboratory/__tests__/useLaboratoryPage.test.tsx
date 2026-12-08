@@ -1,5 +1,4 @@
 import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
-import { RECENT_DRAWS } from '../../../testing/recentDrawsFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,7 +18,7 @@ describe('useLaboratoryPage', () => {
   });
 
   it('runs a test, keeps it as the current test and stores it for the session', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
+    vi.stubGlobal('fetch', createAnalysisFetch());
 
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
 
@@ -42,7 +41,7 @@ describe('useLaboratoryPage', () => {
   });
 
   it('restores the stored test and pre-fills the form with its params', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const first = renderHook(() => useLaboratoryPage(), { wrapper });
     await waitFor(() => expect(first.result.current.isHistoryLoading).toBe(false));
     act(() => {
@@ -77,7 +76,7 @@ describe('useLaboratoryPage', () => {
   });
 
   it('resets the current test but keeps the form values', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
     await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
     act(() => {
@@ -128,7 +127,7 @@ describe('useLaboratoryPage', () => {
   });
 
   it('clamps every bound to its real domain only when the experiment actually runs', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
     await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
 
@@ -157,7 +156,7 @@ describe('useLaboratoryPage', () => {
   });
 
   it('marks the test as dirty until it runs, then again on any setting change but the name', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
+    vi.stubGlobal('fetch', createAnalysisFetch());
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
     await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
     // Keep each of the runs below cheap.

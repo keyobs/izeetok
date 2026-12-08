@@ -1,11 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { Draw } from '@izeetok/analysis/draw/Draw';
-import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
 import { prepareHistory } from '@izeetok/analysis/draw/prepareHistory';
 import { evaluateGridResult, EVALUATION_VERSION } from '@izeetok/analysis/grid/GridEvaluation';
 import { parseGrid } from '@izeetok/analysis/grid/Grid';
 import { gridKey } from '@izeetok/analysis/grid/gridKey';
-import { REAL_CSV_TEXT } from './testCsvFixture.ts';
+import { RECENT_DRAWS } from './recentDrawsFixture.ts';
 
 const prepareDataset = (input: Draw[]) => {
   const draws = [...input].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
@@ -13,13 +12,10 @@ const prepareDataset = (input: Draw[]) => {
   return { draws, revision, prepared: prepareHistory(draws) };
 };
 
-// Preparing the full real history is costly: do it once per test file, and once
-// per distinct input array.
-let defaultDataset: ReturnType<typeof prepareDataset> | undefined;
+// Preparing a history is costly: do it once per test file and input array.
 const datasets = new WeakMap<Draw[], ReturnType<typeof prepareDataset>>();
 
-const datasetOf = (input?: Draw[]) => {
-  if (!input) return (defaultDataset ??= prepareDataset(parseFdjCsv(REAL_CSV_TEXT)));
+const datasetOf = (input: Draw[]) => {
   let dataset = datasets.get(input);
   if (!dataset) {
     dataset = prepareDataset(input);
@@ -28,7 +24,8 @@ const datasetOf = (input?: Draw[]) => {
   return dataset;
 };
 
-export const createAnalysisFetch = (input?: Draw[]) => {
+// Serves the last year of real draws unless a test gives its own history.
+export const createAnalysisFetch = (input: Draw[] = RECENT_DRAWS) => {
   const { draws, revision, prepared } = datasetOf(input);
   const fetcher: typeof fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
