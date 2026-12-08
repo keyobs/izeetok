@@ -1,0 +1,115 @@
+.draws {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.intro {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+
+  strong {
+    color: var(--text);
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 620px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-raised);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.date {
+  flex: 1;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.found {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--border);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.foundSome {
+  background: color-mix(in srgb, var(--accent-confidence) 15%, transparent);
+  color: var(--accent-confidence);
+}
+
+.ballRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.rowLabel {
+  flex: none;
+  width: 56px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.ball {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.star {
+  width: 32px;
+  border-radius: 14px;
+}
+
+.proposed {
+  background: var(--border);
+  color: var(--text);
+}
+
+.actual {
+  border: 1.5px solid var(--border-strong);
+  color: var(--text-muted);
+}
+
+// Numbers present in both the proposed grid and the actual draw.
+.match {
+  border-color: var(--accent-confidence);
+  background: var(--accent-confidence);
+  color: var(--bg);
+}

@@ -9,10 +9,12 @@ import {
   parseClampedInt,
 } from './strategyFormRules.ts';
 import type { RulesState } from './strategyFormRules.ts';
-import type { Experiment } from './runExperiment.ts';
 import { runExperiment } from './runExperiment.ts';
 import type { TemporalWindow } from '@izeetok/analysis/scoring/TemporalWindow';
 import type { Strategy } from '../../analysis/strategy/Strategy.ts';
+import { readSessionJSON, removeSessionItem, writeSessionJSON } from '../../utils/sessionStorage.ts';
+import { CURRENT_TEST_STORAGE_KEY, buildCurrentTest, parseCurrentTest } from './currentTest.ts';
+import type { CurrentTest } from './currentTest.ts';
 
 const DEFAULT_MONTE_CARLO_SAMPLES = '200';
 export const SEED_MIN = 0;
@@ -21,16 +23,6 @@ export const PERCENT_MIN = 0;
 export const PERCENT_MAX = 100;
 export const MONTE_CARLO_MIN = 1;
 export const MONTE_CARLO_MAX = 2000;
-
-const downloadExperiment = (experiment: Experiment) => {
-  const blob = new Blob([JSON.stringify(experiment, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `experiment-${experiment.id}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
-};
 
 export interface LaboratoryPageViewModel {
   isHistoryLoading: boolean;
@@ -52,28 +44,34 @@ export interface LaboratoryPageViewModel {
   toggleWindow: (window: TemporalWindow) => void;
   monteCarloSampleCount: string;
   onMonteCarloSampleCountChange: (value: string) => void;
-  experiments: Experiment[];
-  selectedExperiment: Experiment | null;
-  onSelectExperiment: (experimentId: string) => void;
+  // The last launched test, restored from sessionStorage on load; null
+  // until a test runs or after a reset.
+  currentTest: CurrentTest | null;
   // True until a test runs, then again as soon as anything the test depends
   // on changes (seed, rules, test settings) - but not the strategy name,
   // which doesn't change the outcome.
   isDirty: boolean;
   onRunExperiment: () => void;
-  onExportExperiment: (experiment: Experiment) => void;
+  // Forgets the current test (side panel included) but keeps the form as is.
+  onResetTest: () => void;
 }
 
 export const useLaboratoryPage = (): LaboratoryPageViewModel => {
-  const [strategyName, setStrategyName] = useState('Ma stratégie');
-  const [seed, setSeed] = useState('42');
-  const [rulesState, setRulesState] = useState<RulesState>(DEFAULT_RULES_STATE);
-  const [trainPercent, setTrainPercent] = useState('70');
-  const [validationPercent, setValidationPercent] = useState('15');
-  const [selectedWindows, setSelectedWindows] = useState<TemporalWindow[]>(['all']);
-  const [monteCarloSampleCount, setMonteCarloSampleCount] = useState(DEFAULT_MONTE_CARLO_SAMPLES);
-  const [experiments, setExperiments] = useState<Experiment[]>([]);
-  const [selectedExperimentId, setSelectedExperimentId] = useState<string | null>(null);
-  const [isDirty, setIsDirty] = useState(true);
+  // Read once: a stored test pre-fills the form with what it was run with.
+  const [storedTest] = useState(() => parseCurrentTest(readSessionJSON(CURRENT_TEST_STORAGE_KEY)));
+  const storedParams = storedTest?.params;
+
+  const [strategyName, setStrategyName] = useState(storedParams?.strategyName ?? 'Ma stratégie');
+  const [seed, setSeed] = useState(String(storedParams?.seed ?? 42));
+  const [rulesState, setRulesState] = useState<RulesState>(storedParams?.rulesState ?? DEFAULT_RULES_STATE);
+  const [trainPercent, setTrainPercent] = useState(String(storedParams?.trainPercent ?? 70));
+  const [validationPercent, setValidationPercent] = useState(String(storedParams?.validationPercent ?? 15));
+  const [selectedWindows, setSelectedWindows] = useState<TemporalWindow[]>(storedParams?.windows ?? ['all']);
+  const [monteCarloSampleCount, setMonteCarloSampleCount] = useState(
+    String(storedParams?.monteCarloSampleCount ?? DEFAULT_MONTE_CARLO_SAMPLES),
+  );
+  const [currentTest, setCurrentTest] = useState<CurrentTest | null>(storedTest);
+  const [isDirty, setIsDirty] = useState(storedTest === null);
 
   const markingDirty =
     <T>(setter: (value: T) => void) =>
@@ -134,12 +132,25 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
       monteCarloSampleCount: clampedMonteCarloSampleCount,
     });
 
-    setExperiments((previous) => [experiment, ...previous]);
-    setSelectedExperimentId(experiment.id);
+    const test = buildCurrentTest(experiment, draws, {
+      strategyName,
+      seed: clampedSeed,
+      rulesState: clampedRulesState,
+      trainPercent: clampedTrainPercent,
+      validationPercent: clampedValidationPercent,
+      windows: selectedWindows,
+      monteCarloSampleCount: clampedMonteCarloSampleCount,
+    });
+    writeSessionJSON(CURRENT_TEST_STORAGE_KEY, test);
+    setCurrentTest(test);
     setIsDirty(false);
   };
 
-  const selectedExperiment = experiments.find((experiment) => experiment.id === selectedExperimentId) ?? null;
+  const onResetTest = () => {
+    removeSessionItem(CURRENT_TEST_STORAGE_KEY);
+    setCurrentTest(null);
+    setIsDirty(true);
+  };
 
   return {
     isHistoryLoading,
@@ -161,11 +172,9 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
     toggleWindow,
     monteCarloSampleCount,
     onMonteCarloSampleCountChange: markingDirty(setMonteCarloSampleCount),
-    experiments,
-    selectedExperiment,
-    onSelectExperiment: setSelectedExperimentId,
+    currentTest,
     isDirty,
     onRunExperiment,
-    onExportExperiment: downloadExperiment,
+    onResetTest,
   };
 };
