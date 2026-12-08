@@ -1,6 +1,5 @@
 import styles from './BacktestDraws.module.scss';
 import type { BacktestDrawRow, CurrentTest } from '../../../core/currentTest.ts';
-import BubbleHelper from '../../../../../components/feedbacks/BubbleHelper.tsx';
 
 interface BacktestDrawsProps {
   currentTest: CurrentTest;
@@ -11,13 +10,6 @@ const VISIBLE_DRAW_COUNT = 20;
 // Stored dates are ISO (YYYY-MM-DD); split them instead of going through
 // Date so the day never shifts with the time zone.
 const formatDate = (isoDate: string): string => isoDate.split('-').reverse().join('/');
-
-const SCORE_AXES: { axis: keyof BacktestDrawRow['scores']; label: string }[] = [
-  { axis: 'structure', label: 'Structure' },
-  { axis: 'originality', label: 'Originalité' },
-  { axis: 'temporal', label: 'Temporel' },
-  { axis: 'confidence', label: 'Confiance' },
-];
 
 interface BallRowProps {
   label: string;
@@ -63,14 +55,6 @@ const BacktestDraws = ({ currentTest }: BacktestDrawsProps) => {
           </strong>
           .
         </p>
-        <p className={`${styles.intro} ${styles.scoresHint}`}>
-          Scores de la grille proposée, sur 100
-          <BubbleHelper
-            label="Aide : scores"
-            className={styles.help}
-            content="Scores descriptifs calculés avec les tirages strictement antérieurs à chaque date : structure historique, originalité estimée, signal temporel et confiance."
-          />
-        </p>
         {currentTest.draws.length > VISIBLE_DRAW_COUNT && (
           <p className={styles.intro}>Les {VISIBLE_DRAW_COUNT} plus récents :</p>
         )}
@@ -91,13 +75,6 @@ const BacktestDraws = ({ currentTest }: BacktestDrawsProps) => {
                 </span>
               </div>
               <BallRow label="Proposée" grid={row.proposed} other={row.actual} variant="proposed" />
-              <div className={styles.scores} role="group" aria-label="Scores de la grille proposée, sur 100">
-                {SCORE_AXES.map(({ axis, label }) => (
-                  <span key={axis} className={`${styles.score} ${styles[axis]}`}>
-                    {label} <strong data-testid={`draw-score-${axis}`}>{row.scores[axis]}</strong>
-                  </span>
-                ))}
-              </div>
               <BallRow label="Sortie" grid={row.actual} other={row.proposed} variant="actual" />
             </li>
           ))}
