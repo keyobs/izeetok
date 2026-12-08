@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import { createDatabase } from '@izeetok/database';
+import { createGridRepository } from '../../src/grids/gridRepository.js';
+
+const connectionString = process.env.TEST_DATABASE_URL;
+if (!connectionString) throw new Error('TEST_DATABASE_URL is required for integration tests');
+
+test('saved grids isolate owners, persist edits and flags, and preserve dated play snapshots (rolled back)', async () => {
+  const database = createDatabase(connectionString);
+  const rollback = new Error('rollback grids fixtures');
+  try {
+    await database.$transaction(async (tx) => {
+      const suffix = randomUUID();
+      const user = await tx.user.create({ data: { email: `grids-${suffix}@example.test` } });
+      const other = await tx.user.create({ data: { email: `other-grids-${suffix}@example.test`, isAdmin: true } });
+      const repository = createGridRepository(tx);
+      const saved = await repository.create(user.id, { numbers: [5, 1, 4, 3, 2], stars: [2, 1] });
+      assert.deepEqual(saved.numbers, [1, 2, 3, 4, 5]);
+      assert.deepEqual(saved.stars, [1, 2]);
+      assert.equal(saved.isFavorite, false);
+      assert.equal(saved.isPlayed, false);
+      assert.deepEqual(await repository.list(other.id, { limit: 20, offset: 0 }), []);
+      assert.equal(await repository.update(other.id, saved.id, { name: 'Stolen', isFavorite: true }), null);
+      assert.equal(await repository.update(user.id, randomUUID(), { isPlayed: true }), null);
+      const play = await tx.gridPlay.create({ data: { userId: user.id, gridId: saved.id, drawDate: new Date('2026-12-01'), numbers: saved.numbers, stars: saved.stars } });
+      const edited = await repository.update(user.id, saved.id, { name: '  Renamed  ', numbers: [10, 20, 30, 40, 50], stars: [11, 12], isFavorite: true, isPlayed: true });
+      assert.equal(edited?.name, 'Renamed');
+      assert.equal(edited?.isFavorite, true);
+      assert.equal(edited?.isPlayed, true);
+      const snapshot = await tx.gridPlay.findUniqueOrThrow({ where: { id: play.id } });
+      assert.deepEqual(snapshot.numbers, saved.numbers);
+      assert.deepEqual(snapshot.stars, saved.stars);
+      await repository.update(user.id, saved.id, { isFavorite: false, isPlayed: false, name: null });
+      const persisted = (await repository.list(user.id, { limit: 20, offset: 0 }))[0];
+      assert.equal(persisted.isFavorite, false);
+      assert.equal(persisted.isPlayed, false);
+      assert.equal(persisted.name, null);
+      assert.deepEqual(persisted.numbers, edited?.numbers);
+      assert.equal(await tx.gridPlay.count({ where: { gridId: saved.id } }), 1);
+      throw rollback;
+    }, { timeout: 30_000 });
+  } catch (error) { if (error !== rollback) throw error; }
+  finally { await database.$disconnect(); }
+});

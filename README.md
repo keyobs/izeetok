@@ -75,6 +75,26 @@ without a body when no auth cookies are present (204), or an authentication
 failure eligible for refresh (401). Anonymous visits make one session request
 and no refresh request. The client starts once under React StrictMode too.
 
+## Personal saved grids
+
+The authenticated `/mes-grilles` page lists the current user's saved grids,
+newest first. Users can save a grid and edit its optional name, five numbers,
+two stars, favorite flag and already-played flag. Both flags default to false
+and can be cleared independently. The already-played flag does not create or
+modify a dated `GridPlay` declaration; those declarations keep their snapshots.
+Testing or evaluating a grid does not automatically save it.
+
+Cookie-authenticated endpoints use the session owner, including for admins:
+
+- `GET /users/me/grids?limit=20&offset=0` returns `{ items, hasMore }` (maximum
+  limit: 100).
+- `POST /users/me/grids` saves `{ name?, numbers, stars, isFavorite?, isPlayed? }`.
+- `PATCH /users/me/grids/:id` updates those same fields; numbers and stars must
+  be supplied together. Missing and foreign-owned grids both return 404.
+
+Mutations require a trusted Origin. Apply the versioned migration with
+`pnpm --filter @izeetok/database db:deploy` before running the updated API.
+
 ## Draw collection worker
 
 `apps/automation` runs independently of the web and API servers. It reads the
