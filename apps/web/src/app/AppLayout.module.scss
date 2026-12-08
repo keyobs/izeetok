@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  overflow-anchor: none;
 }
 
 .sessionNotice {
@@ -133,6 +134,8 @@
 }
 
 .globalGridForm {
+  position: sticky;
+  z-index: 9;
   padding: var(--space-4) var(--space-7);
   border-bottom: 1px solid var(--border);
   background: var(--surface);

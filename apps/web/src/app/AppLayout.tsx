@@ -22,11 +22,23 @@ const NAV_ITEMS = [
 const AppLayout = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
+  const [navHeight, setNavHeight] = useState(0);
   const { pathname } = useLocation();
   const navigation = useNavigation();
   const pendingPath = navigation.location?.pathname.replace(/\/$/, '');
   const { evaluatedGrid, setEvaluatedGrid } = useEvaluatedGrid();
   const { logoutReason } = useAuth();
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const measure = () => setNavHeight(nav.getBoundingClientRect().height);
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(nav);
+    window.addEventListener('resize', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
+  }, []);
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -75,12 +87,13 @@ const AppLayout = () => {
         <AccountNavigation onNavigate={() => setIsMenuOpen(false)} />
       </nav>
       {logoutReason === 'expired' && pathname !== '/login' && <p role="status" className={styles.sessionNotice}>Votre session a expiré. Connectez-vous pour continuer.</p>}
-      {pathname !== '/login' && pathname !== '/account' && pathname !== '/mes-grilles' && <div className={styles.globalGridForm} data-testid="global-grid-form-wrapper">
+      {pathname !== '/login' && pathname !== '/account' && pathname !== '/mes-grilles' && <div className={styles.globalGridForm} style={{ top: navHeight }} data-testid="global-grid-form-wrapper">
         <SummaryGrid
           onSubmit={setEvaluatedGrid}
           submitLabel="Mettre à jour ma grille"
           submitButtonTestId="global-grid-submit"
           grid={evaluatedGrid}
+          collapseThreshold={navHeight}
           renderStarsAction={(grid) => <GridCollectionToggle grid={grid} />}
         />
       </div>}

@@ -1,1 +1,30 @@
 .summary { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.metricsCollapse { min-width: 0; }
+.metricsPanel {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 240ms ease, opacity 180ms ease;
+  &[data-open='false'] { grid-template-rows: 0fr; opacity: 0; }
+}
+.metricsContent { min-height: 0; overflow: hidden; }
+.metricsToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  svg { width: 20px; height: 20px; transition: transform 240ms ease; }
+  &[aria-expanded='true'] svg { transform: rotate(180deg); }
+  &:hover { background: var(--surface-raised); color: var(--accent-primary); }
+}
+@media (pointer: coarse) { .metricsToggle { height: 44px; } }
+@media (prefers-reduced-motion: reduce) {
+  .metricsPanel, .metricsToggle svg { transition: none; }
+}
