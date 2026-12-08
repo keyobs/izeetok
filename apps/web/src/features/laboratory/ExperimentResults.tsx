@@ -106,6 +106,10 @@ const ExperimentResults = ({ experiment, onExport }: ExperimentResultsProps) => 
 
       <div data-testid="generated-grids">
         <h3>Grilles générées (période de test)</h3>
+        <p>
+          Scores descriptifs sur 100, calculés avec les tirages strictement antérieurs à chaque date.
+          Ils ne mesurent pas une probabilité de gain : toutes les grilles valides ont la même probabilité théorique.
+        </p>
         <div className={styles.tableWrapper}>
           <table className={styles.table}>
             <thead>
@@ -114,6 +118,10 @@ const ExperimentResults = ({ experiment, onExport }: ExperimentResultsProps) => 
                 <th>Grille proposée</th>
                 <th>Étoiles</th>
                 <th>Numéros trouvés</th>
+                <th>Structure historique</th>
+                <th>Originalité estimée</th>
+                <th>Signal temporel</th>
+                <th>Confiance</th>
               </tr>
             </thead>
             <tbody>
@@ -123,6 +131,10 @@ const ExperimentResults = ({ experiment, onExport }: ExperimentResultsProps) => 
                   <td>{generated.grid.numbers.join(' · ')}</td>
                   <td>{generated.grid.stars.join(' · ')}</td>
                   <td>{generated.score}</td>
+                  <td data-testid="generated-grid-structure">{generated.scores.structure.value} / 100</td>
+                  <td data-testid="generated-grid-originality">{generated.scores.originality.value} / 100</td>
+                  <td data-testid="generated-grid-temporal">{generated.scores.temporal.value} / 100</td>
+                  <td data-testid="generated-grid-confidence">{generated.scores.confidence.value} / 100</td>
                 </tr>
               ))}
             </tbody>

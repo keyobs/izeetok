@@ -12,6 +12,8 @@ import type { Authentication } from './auth/authentication.js';
 import { sessionMetadataHeaders } from './auth/cookies.js';
 import type { AnalysisService } from './analysis/analysisService.js';
 import { registerAnalysisRoutes } from './analysis/routes.js';
+import type { GridRepository } from './grids/gridRepository.js';
+import { registerGridRoutes } from './grids/routes.js';
 
 interface AppOptions {
   draws: DrawRepository;
@@ -23,6 +25,7 @@ interface AppOptions {
   userManagement?: UserManagement;
   authentication?: Authentication;
   analysis?: AnalysisService;
+  grids?: GridRepository;
 }
 
 export const buildApp = (options: AppOptions) => {
@@ -64,6 +67,7 @@ export const buildApp = (options: AppOptions) => {
   registerDrawRoutes(app, options.draws);
   if (options.analysis) registerAnalysisRoutes(app, options.analysis, options.corsOrigins);
   if (options.userManagement) {
+    if (options.grids) registerGridRoutes(app, options.grids, options.userManagement, options.corsOrigins);
     if (options.authentication) registerAuthRoutes(app, options.authentication, options.userManagement, options.corsOrigins);
     registerProfileRoutes(app, options.userManagement, options.corsOrigins, options.authentication);
     registerUserRoutes(app, options.userManagement, options.corsOrigins);

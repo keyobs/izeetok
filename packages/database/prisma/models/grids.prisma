@@ -4,6 +4,9 @@ model SavedGrid {
   userId    String     @db.Uuid
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String?
+  isFavorite Boolean @default(false)
+  // User-maintained flag, independent of dated GridPlay declarations.
+  isPlayed   Boolean @default(false)
   // Sorted, distinct values; SQL CHECK constraints enforce counts and ranges.
   numbers   Int[]
   stars     Int[]

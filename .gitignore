@@ -44,4 +44,5 @@ blob-report
 .neon
 
 # Local project documentation
-/docs/
+/docs/*
+!/docs/DRAWS_CRAWLER.md

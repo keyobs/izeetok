@@ -1,4 +1,5 @@
 import { mockAnalysisApi } from './analysisApiFixture.ts';
+import { createAnalysisFetch } from '../src/testing/analysisApiFixture.ts';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ context }) => { await mockAnalysisApi(context); });
@@ -27,4 +28,40 @@ test('saisie -> évaluation -> géométrie', async ({ page }) => {
   await expect(page.getByTestId('gap-map')).toBeVisible();
   await expect(page.getByTestId('neighbor-row').first()).toBeVisible();
   await expect(page.getByTestId('non-predictive-disclaimer')).toBeVisible();
+  for (const chartId of ['scatter-sum-amplitude', 'scatter-sum-stddev']) {
+    const chart = page.getByTestId(chartId);
+    await chart.getByTestId('reference-point').hover();
+    const tooltip = chart.getByRole('tooltip');
+    await expect(tooltip).toContainText(`Numéros : ${numbers.join(' · ')}`);
+    await expect(tooltip).toContainText(`Étoiles : ${stars.join(' · ')}`);
+  }
+});
+
+
+test('les nuages affichent les mesures et la grille du point survolé ou parcouru au clavier', async ({ page }) => {
+  const draws = createAnalysisFetch().dataset.draws;
+  await page.goto('/geometry');
+  for (const [chartId, measure] of [
+    ['scatter-sum-amplitude', 'Amplitude'],
+    ['scatter-sum-stddev', 'Écart-type'],
+  ]) {
+    const chart = page.getByTestId(chartId);
+    const points = chart.getByTestId('scatter-points');
+    await expect(points).toBeVisible();
+    await points.focus();
+    const tooltip = chart.getByRole('tooltip');
+    await expect(tooltip).toContainText('Somme :');
+    await expect(tooltip).toContainText(`${measure} :`);
+    await expect(tooltip).toContainText(`Numéros : ${draws[0].numbers.join(' · ')}`);
+    await expect(tooltip).toContainText(`Étoiles : ${draws[0].stars.join(' · ')}`);
+    await points.press('ArrowRight');
+    await expect(tooltip).toContainText(`Numéros : ${draws[1].numbers.join(' · ')}`);
+    await expect(tooltip).toContainText(`Étoiles : ${draws[1].stars.join(' · ')}`);
+    await points.press('Escape');
+    await expect(tooltip).toHaveCount(0);
+    await points.blur();
+    await chart.getByTestId('scatter-point').last().hover();
+    await expect(tooltip).toContainText(`Numéros : ${draws[draws.length - 1].numbers.join(' · ')}`);
+    await expect(tooltip).toContainText(`Étoiles : ${draws[draws.length - 1].stars.join(' · ')}`);
+  }
 });

@@ -1,0 +1,15 @@
+.control { display: inline-flex; position: relative; }
+.toggle {
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 3px;
+  background: var(--surface); color: var(--text-muted); border: 0;
+  svg { width: 24px; height: 24px; }
+  &[aria-pressed='true'] { color: var(--accent-confidence); }
+  &:not(:disabled):hover { color: var(--accent-confidence); }
+  &:disabled { opacity: 0.45; cursor: default; }
+}
+.error {
+  position: absolute; top: 100%; right: 0; z-index: 3; width: 220px; max-width: 70vw;
+  padding: var(--space-3); background: var(--surface-raised); color: var(--danger);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font-size: var(--text-xs);
+}
+@media (pointer: coarse) { .toggle { min-width: 44px; min-height: 44px; } }

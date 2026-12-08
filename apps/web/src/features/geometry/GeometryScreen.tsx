@@ -2,6 +2,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  DefaultTooltipContent,
   ResponsiveContainer,
   Scatter,
   ScatterChart,
@@ -9,6 +10,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import type { TooltipContentProps, TooltipValueType } from 'recharts';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import GridCollectionToggle from '../myGrids/GridCollectionToggle.tsx';
 import Bubble from '../../components/bubble/Bubble.tsx';
 import NumberChain from '../../components/bubble/NumberChain.tsx';
 import ChartLegend from '../../components/chartLegend/ChartLegend.tsx';
@@ -24,6 +28,25 @@ import GeometrySkeleton from './GeometrySkeleton.tsx';
 import styles from './GeometryPage.module.scss';
 
 const NEIGHBOR_COUNT = 10;
+
+const gridTooltipLines = ({ grid }: { grid: Grid }) => [
+  `Numéros : ${grid.numbers.join(' · ')}`,
+  `Étoiles : ${grid.stars.join(' · ')}`,
+];
+
+interface ReferenceTooltipProps extends TooltipContentProps<TooltipValueType, string | number> {
+  grid: Grid | null;
+}
+
+const ReferenceTooltip = ({ grid, ...props }: ReferenceTooltipProps) => {
+  if (!props.active || !props.payload.length || !grid) return null;
+  return (
+    <div role="tooltip" style={{ background: 'var(--surface-raised)', color: 'var(--text)', border: '1px solid var(--border)', padding: 10 }}>
+      <DefaultTooltipContent {...props} contentStyle={{ background: 'transparent', border: 'none', padding: 0 }} />
+      {gridTooltipLines({ grid }).map((line) => <div key={line}>{line}</div>)}
+    </div>
+  );
+};
 
 const GeometryScreen = ({
   isLoading,
@@ -85,6 +108,7 @@ const GeometryScreen = ({
         onSubmit={onCustomGridSubmit}
         submitLabel="Analyser cette grille"
         submitButtonTestId="custom-grid-submit"
+        renderStarsAction={(grid) => <GridCollectionToggle grid={grid} />}
       />
     )}
 
@@ -128,9 +152,9 @@ const GeometryScreen = ({
               <CartesianGrid />
               <XAxis dataKey="sum" name="Somme" type="number" includeHidden />
               <YAxis dataKey="range" name="Amplitude" type="number" includeHidden />
-              <Tooltip />
+              <Tooltip content={(props) => <ReferenceTooltip {...props} grid={referenceGrid} />} />
               <Scatter hide data={sumAmplitudeData} />
-              <ScatterPoints data={sumAmplitudeData} xKey="sum" yKey="range" xLabel="Somme" yLabel="Amplitude" fill="#7c6fd1" />
+              <ScatterPoints data={sumAmplitudeData} xKey="sum" yKey="range" xLabel="Somme" yLabel="Amplitude" fill="#7c6fd1" getTooltipLines={gridTooltipLines} />
               <Scatter isAnimationActive={false} data={referenceSumAmplitude} shape={HighlightDot} />
             </ScatterChart>
           </ResponsiveContainer>
@@ -154,9 +178,9 @@ const GeometryScreen = ({
               <CartesianGrid />
               <XAxis dataKey="sum" name="Somme" type="number" includeHidden />
               <YAxis dataKey="stdDev" name="Écart-type" type="number" includeHidden />
-              <Tooltip />
+              <Tooltip content={(props) => <ReferenceTooltip {...props} grid={referenceGrid} />} />
               <Scatter hide data={sumStdDevData} />
-              <ScatterPoints data={sumStdDevData} xKey="sum" yKey="stdDev" xLabel="Somme" yLabel="Écart-type" fill="#4f9d8f" />
+              <ScatterPoints data={sumStdDevData} xKey="sum" yKey="stdDev" xLabel="Somme" yLabel="Écart-type" fill="#4f9d8f" getTooltipLines={gridTooltipLines} />
               <Scatter isAnimationActive={false} data={referenceSumStdDev} shape={HighlightDot} />
             </ScatterChart>
           </ResponsiveContainer>

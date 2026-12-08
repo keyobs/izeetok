@@ -10,6 +10,7 @@ import { createUserRepository } from './users/userRepository.js';
 import { createSessionRepository } from './auth/sessionRepository.js';
 import { createAuthentication } from './auth/authentication.js';
 import { createAnalysisService } from './analysis/analysisService.js';
+import { createGridRepository } from './grids/gridRepository.js';
 
 const config = readConfig(process.env);
 const database = createDatabase(config.databaseUrl);
@@ -19,6 +20,7 @@ const app = buildApp({
     ? readFileSync(new URL('../dist/pulsepit-deployment.json', import.meta.url), 'utf8')
     : undefined,
   analysis: createAnalysisService(database),
+  grids: createGridRepository(database),
   draws: createDrawRepository(database),
   checkDatabase: async () => { await database.$queryRaw`SELECT 1`; },
   closeDatabase: () => database.$disconnect(),

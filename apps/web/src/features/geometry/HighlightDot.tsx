@@ -4,7 +4,7 @@ interface HighlightDotProps {
 }
 
 const HighlightDot = ({ cx, cy }: HighlightDotProps) => (
-  <circle cx={cx} cy={cy} r={7} fill="var(--accent-reference)" stroke="var(--bg)" strokeWidth={2} />
+  <circle data-testid="reference-point" cx={cx} cy={cy} r={7} fill="var(--accent-reference)" stroke="var(--bg)" strokeWidth={2} />
 );
 
 export default HighlightDot;

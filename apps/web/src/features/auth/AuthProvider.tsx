@@ -14,8 +14,18 @@ const AuthProvider = ({ children, client: suppliedClient }: { children: ReactNod
   }));
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
   useEffect(() => {
-    client.start();
-    return client.stop;
+    let active = true;
+    let started = false;
+    // Let StrictMode finish its synchronous setup/cleanup cycle before sending a request.
+    queueMicrotask(() => {
+      if (!active) return;
+      started = true;
+      client.start();
+    });
+    return () => {
+      active = false;
+      if (started) client.stop();
+    };
   }, [client]);
   const value = useMemo(() => ({
     ...state,
