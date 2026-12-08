@@ -12,9 +12,9 @@ const TestRecap = ({ params }: TestRecapProps) => {
   const activeRuleCount = RULE_KINDS.filter((kind) => params.rulesState[kind].enabled).length;
   const testPercent = 100 - params.trainPercent - params.validationPercent;
   const crumbs = [
-    { step: 1, label: 'Ta stratégie', href: '#strategie', done: params.strategyName.trim().length > 0 },
-    { step: 2, label: 'Les règles', href: '#regles', done: activeRuleCount > 0 },
-    { step: 3, label: 'Le test', href: '#test', done: params.windows.length > 0 },
+    { step: 1, label: 'Stratégie', href: '#strategie', done: params.strategyName.trim().length > 0 },
+    { step: 2, label: 'Règles', href: '#regles', done: activeRuleCount > 0 },
+    { step: 3, label: 'Test', href: '#test', done: params.windows.length > 0 },
   ];
 
   return (
