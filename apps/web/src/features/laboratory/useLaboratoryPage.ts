@@ -7,15 +7,15 @@ import {
   buildRulesFromState,
   clampRulesStateToText,
   parseClampedInt,
-} from './strategyFormRules.ts';
-import type { RulesState } from './strategyFormRules.ts';
-import { runExperiment } from './runExperiment.ts';
+} from './core/strategyFormRules.ts';
+import type { RulesState } from './core/strategyFormRules.ts';
+import { runExperiment } from './core/runExperiment.ts';
 import type { TemporalWindow } from '@izeetok/analysis/scoring/TemporalWindow';
 import type { Strategy } from '../../analysis/strategy/Strategy.ts';
 import { proposeGrids } from '../../analysis/strategy/proposeGrids.ts';
 import { readSessionJSON, removeSessionItem, writeSessionJSON } from '../../utils/sessionStorage.ts';
-import { CURRENT_TEST_STORAGE_KEY, PROPOSAL_COUNT_MAX, buildCurrentTest, parseCurrentTest } from './currentTest.ts';
-import type { CurrentTest } from './currentTest.ts';
+import { CURRENT_TEST_STORAGE_KEY, PROPOSAL_COUNT_MAX, buildCurrentTest, parseCurrentTest } from './core/currentTest.ts';
+import type { CurrentTest } from './core/currentTest.ts';
 
 const DEFAULT_MONTE_CARLO_SAMPLES = '200';
 const DEFAULT_WINDOW: TemporalWindow = 3;

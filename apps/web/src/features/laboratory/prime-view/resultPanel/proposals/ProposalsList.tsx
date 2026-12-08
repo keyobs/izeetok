@@ -2,8 +2,8 @@ import styles from './ProposalsList.module.scss';
 import { useState } from 'react';
 import AddRounded from '@mui/icons-material/AddRounded';
 import RemoveRounded from '@mui/icons-material/RemoveRounded';
-import type { CurrentTest } from './currentTest.ts';
-import { PROPOSAL_COUNT_DEFAULT, PROPOSAL_COUNT_MAX, PROPOSAL_COUNT_MIN } from './currentTest.ts';
+import type { CurrentTest } from '../../../core/currentTest.ts';
+import { PROPOSAL_COUNT_DEFAULT, PROPOSAL_COUNT_MAX, PROPOSAL_COUNT_MIN } from '../../../core/currentTest.ts';
 
 interface ProposalsListProps {
   proposals: CurrentTest['proposals'];

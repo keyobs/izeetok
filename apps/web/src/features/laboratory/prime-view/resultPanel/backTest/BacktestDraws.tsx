@@ -1,6 +1,6 @@
 import styles from './BacktestDraws.module.scss';
-import type { BacktestDrawRow, CurrentTest } from './currentTest.ts';
-import BubbleHelper from '../../components/feedbacks/BubbleHelper.tsx';
+import type { BacktestDrawRow, CurrentTest } from '../../../core/currentTest.ts';
+import BubbleHelper from '../../../../../components/feedbacks/BubbleHelper.tsx';
 
 interface BacktestDrawsProps {
   currentTest: CurrentTest;

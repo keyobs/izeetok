@@ -1,0 +1,38 @@
+.strategyFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.nameInput {
+  width: 320px;
+  max-width: 100%;
+}
+
+.seedRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.seedInput {
+  width: 120px;
+}
+
+.rollButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-temporal) 18%, transparent);
+  color: var(--accent-temporal);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-temporal);
+    outline-offset: 2px;
+  }
+}

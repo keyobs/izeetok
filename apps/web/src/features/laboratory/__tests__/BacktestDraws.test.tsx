@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
-import BacktestDraws from './BacktestDraws.tsx';
-import type { BacktestDrawRow, CurrentTest } from './currentTest.ts';
-import { DEFAULT_RULES_STATE } from './strategyFormRules.ts';
+import { renderWithProviders } from '../../../testing/renderWithProviders.tsx';
+import BacktestDraws from '../prime-view/resultPanel/backTest/BacktestDraws.tsx';
+import type { BacktestDrawRow, CurrentTest } from '../core/currentTest.ts';
+import { DEFAULT_RULES_STATE } from '../core/strategyFormRules.ts';
 
 const row = (day: number): BacktestDrawRow => ({
   date: `2026-01-${String(day).padStart(2, '0')}`,

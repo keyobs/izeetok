@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_RULES_STATE, buildRulesFromState, clampRulesStateToText, parseClampedInt } from './strategyFormRules.ts';
+import { DEFAULT_RULES_STATE, buildRulesFromState, clampRulesStateToText, parseClampedInt } from '../core/strategyFormRules.ts';
 
 describe('buildRulesFromState', () => {
   it('only includes enabled rules', () => {

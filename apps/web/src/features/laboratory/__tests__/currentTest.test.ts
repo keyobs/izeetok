@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
-import { runExperiment } from './runExperiment.ts';
-import { buildCurrentTest, parseCurrentTest } from './currentTest.ts';
-import type { CurrentTestParams } from './currentTest.ts';
-import { DEFAULT_RULES_STATE, buildRulesFromState } from './strategyFormRules.ts';
+import { runExperiment } from '../core/runExperiment.ts';
+import { buildCurrentTest, parseCurrentTest } from '../core/currentTest.ts';
+import type { CurrentTestParams } from '../core/currentTest.ts';
+import { DEFAULT_RULES_STATE, buildRulesFromState } from '../core/strategyFormRules.ts';
 
 const REAL_CSV_PATH = resolve(process.cwd(), 'public/results/euromillions_202002.csv');
 const draws = parseFdjCsv(readFileSync(REAL_CSV_PATH, 'utf8'));

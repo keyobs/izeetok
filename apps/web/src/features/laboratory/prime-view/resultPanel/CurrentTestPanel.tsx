@@ -4,10 +4,10 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Tooltip from '@mui/material/Tooltip';
 import RestartAltRounded from '@mui/icons-material/RestartAltRounded';
-import type { CurrentTest } from './currentTest.ts';
-import BacktestDraws from './BacktestDraws.tsx';
-import ProposalsList from './ProposalsList.tsx';
-import TestRecap from './TestRecap.tsx';
+import type { CurrentTest } from '../../core/currentTest.ts';
+import BacktestDraws from './backTest/BacktestDraws.tsx';
+import ProposalsList from './proposals/ProposalsList.tsx';
+import TestRecap from './testResume/TestRecap.tsx';
 
 interface CurrentTestPanelProps {
   currentTest: CurrentTest;

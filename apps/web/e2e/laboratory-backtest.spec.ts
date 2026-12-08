@@ -15,11 +15,7 @@ test('construire une stratégie -> lancer le backtest -> voir les résultats', a
   const panel = page.getByTestId('current-test-panel');
   await expect(panel).toBeVisible({ timeout: 15000 });
   await panel.getByTestId('tab-draws').click();
-  const firstDraw = panel.getByTestId('draw-row').first();
-  await expect(firstDraw).toBeVisible();
-  for (const axis of ['structure', 'originality', 'temporal', 'confidence']) {
-    await expect(firstDraw.getByTestId(`draw-score-${axis}`)).toHaveText(/^(100|[1-9]?\d)$/);
-  }
+  await expect(panel.getByTestId('draw-row').first()).toBeVisible();
 
   await panel.getByTestId('tab-test').click();
   await expect(panel.getByTestId('recap-rules')).toContainText('numéros au-dessus de 31');

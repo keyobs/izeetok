@@ -1,8 +1,8 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { Experiment } from './runExperiment.ts';
+import type { Experiment } from '../core/runExperiment.ts';
 import { buildHistogram } from './buildHistogram.ts';
-import { windowLabel } from './windowLabel.ts';
-import styles from './LaboratoryPage.module.scss';
+import { windowLabel } from '../core/windowLabel.ts';
+import styles from './ExperimentResults.module.scss';
 
 interface ExperimentResultsProps {
   experiment: Experiment;

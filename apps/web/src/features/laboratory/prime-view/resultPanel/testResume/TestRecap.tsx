@@ -1,8 +1,8 @@
 import styles from './TestRecap.module.scss';
-import type { CurrentTestParams } from './currentTest.ts';
-import { RULE_KINDS } from './strategyFormRules.ts';
+import type { CurrentTestParams } from '../../../core/currentTest.ts';
+import { RULE_KINDS } from '../../../core/strategyFormRules.ts';
 import { describeRules } from './describeRules.ts';
-import { windowLabel } from './windowLabel.ts';
+import { windowLabel } from '../../../core/windowLabel.ts';
 
 interface TestRecapProps {
   params: CurrentTestParams;

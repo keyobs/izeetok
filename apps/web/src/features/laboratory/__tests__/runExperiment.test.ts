@@ -5,8 +5,8 @@ import type { Draw } from '@izeetok/analysis/draw/Draw';
 import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
 import { evaluateGrid } from '@izeetok/analysis/scoring/evaluateGrid';
 import { TEMPORAL_WINDOWS } from '@izeetok/analysis/scoring/TemporalWindow';
-import type { Strategy } from '../../analysis/strategy/Strategy.ts';
-import { runExperiment } from './runExperiment.ts';
+import type { Strategy } from '../../../analysis/strategy/Strategy.ts';
+import { runExperiment } from '../core/runExperiment.ts';
 
 const REAL_CSV_PATH = resolve(process.cwd(), 'public/results/euromillions_202002.csv');
 const draws = parseFdjCsv(readFileSync(REAL_CSV_PATH, 'utf8'));

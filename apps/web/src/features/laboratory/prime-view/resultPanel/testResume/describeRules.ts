@@ -1,4 +1,4 @@
-import type { StrategyRuleKind } from '../../analysis/strategy/Strategy.ts';
+import type { StrategyRuleKind } from '../../../../../analysis/strategy/Strategy.ts';
 import {
   ODD_COUNT_MAX,
   ODD_COUNT_MIN,
@@ -9,8 +9,8 @@ import {
   WEIGHT_MAX,
   WEIGHT_MIN,
   parseClampedInt,
-} from './strategyFormRules.ts';
-import type { RulesState } from './strategyFormRules.ts';
+} from '../../../core/strategyFormRules.ts';
+import type { RulesState } from '../../../core/strategyFormRules.ts';
 
 // What a weighted rule favours, depending on the sign of its weight.
 const WEIGHT_TARGETS: Partial<Record<StrategyRuleKind, { positive: string; negative: string }>> = {

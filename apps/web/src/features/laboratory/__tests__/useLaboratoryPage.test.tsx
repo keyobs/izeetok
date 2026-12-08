@@ -1,10 +1,10 @@
-import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
+import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { useLaboratoryPage } from './useLaboratoryPage.ts';
-import { CURRENT_TEST_STORAGE_KEY } from './currentTest.ts';
+import { useLaboratoryPage } from '../useLaboratoryPage.ts';
+import { CURRENT_TEST_STORAGE_KEY } from '../core/currentTest.ts';
 
 const wrapper = ({ children }: { children: ReactNode }) => {
   const queryClient = new QueryClient();

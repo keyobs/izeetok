@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel';
+import { createHash } from 'node:crypto'
+import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // https://vite.dev/config/
@@ -14,6 +16,20 @@ export default defineConfig(({ command, mode }) => ({
     }),
     react(),
   ],
+  css: {
+    modules: {
+      // "<Component>_<class>" (e.g. ProposalsList_list) so a class seen in the
+      // dev tools points straight at the file to edit. Builds append a short
+      // hash of the file path: two views may reuse a component name, and
+      // their styles must not merge.
+      generateScopedName: (local: string, filename: string) => {
+        const component = basename(filename.split('?')[0]).replace(/\.module\.s?css$/, '');
+        if (command === 'serve') return `${component}_${local}`;
+        const hash = createHash('sha256').update(filename.split('?')[0]).digest('hex').slice(0, 5);
+        return `${component}_${local}_${hash}`;
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': {

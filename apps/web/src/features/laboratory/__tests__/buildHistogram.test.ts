@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHistogram } from './buildHistogram.ts';
+import { buildHistogram } from '../mathematic/buildHistogram.ts';
 
 describe('buildHistogram', () => {
   it('returns an empty array for no values', () => {

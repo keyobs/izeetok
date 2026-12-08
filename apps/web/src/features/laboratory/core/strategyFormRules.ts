@@ -1,5 +1,5 @@
-import { clampInt } from '../../utils/clampInt.ts';
-import type { StrategyRule, StrategyRuleKind } from '../../analysis/strategy/Strategy.ts';
+import { clampInt } from '../../../utils/clampInt.ts';
+import type { StrategyRule, StrategyRuleKind } from '../../../analysis/strategy/Strategy.ts';
 
 // Every numeric field is stored as the raw text the user typed, not a
 // parsed number. A controlled <input> whose value prop lags behind what

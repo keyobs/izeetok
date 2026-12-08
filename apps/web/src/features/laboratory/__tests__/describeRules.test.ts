@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { describeRules } from './describeRules.ts';
-import { DEFAULT_RULES_STATE } from './strategyFormRules.ts';
-import type { RulesState } from './strategyFormRules.ts';
+import { describeRules } from '../prime-view/resultPanel/testResume/describeRules.ts';
+import { DEFAULT_RULES_STATE } from '../core/strategyFormRules.ts';
+import type { RulesState } from '../core/strategyFormRules.ts';
 
 const allOff: RulesState = Object.fromEntries(
   Object.entries(DEFAULT_RULES_STATE).map(([kind, config]) => [kind, { ...config, enabled: false }]),

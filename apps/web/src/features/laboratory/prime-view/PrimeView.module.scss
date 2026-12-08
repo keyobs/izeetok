@@ -1,0 +1,21 @@
+// Form on the left; the current test panel joins on the right once a test
+// exists, and wraps below the form on narrow screens.
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.form {
+  flex: 999 1 640px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.runBar {
+  display: flex;
+  justify-content: flex-end;
+}

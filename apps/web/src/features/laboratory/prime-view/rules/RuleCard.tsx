@@ -2,7 +2,7 @@ import styles from './RuleCard.module.scss';
 import type { CSSProperties } from 'react';
 import Checkbox from '@mui/material/Checkbox';
 import Slider from '@mui/material/Slider';
-import type { StrategyRuleKind } from '../../analysis/strategy/Strategy.ts';
+import type { StrategyRuleKind } from '../../../../analysis/strategy/Strategy.ts';
 import {
   ODD_COUNT_MAX,
   ODD_COUNT_MIN,
@@ -14,9 +14,9 @@ import {
   WEIGHT_MIN,
   WEIGHT_SCALE_LABELS,
   parseClampedInt,
-} from './strategyFormRules.ts';
-import type { RuleConfigState } from './strategyFormRules.ts';
-import BubbleHelper from '../../components/feedbacks/BubbleHelper.tsx';
+} from '../../core/strategyFormRules.ts';
+import type { RuleConfigState } from '../../core/strategyFormRules.ts';
+import BubbleHelper from '../../../../components/feedbacks/BubbleHelper.tsx';
 
 interface RuleCardProps {
   kind: StrategyRuleKind;

@@ -1,9 +1,9 @@
-import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
+import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
-import LaboratoryPage from './LaboratoryPage.tsx';
+import { renderWithProviders } from '../../../testing/renderWithProviders.tsx';
+import LaboratoryPage from '../LaboratoryPage.tsx';
 
 // Every run computes descriptive scores for each backtested grid, which is
 // slow under a full parallel test run.

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
-import RuleCard from './RuleCard.tsx';
+import { renderWithProviders } from '../../../testing/renderWithProviders.tsx';
+import RuleCard from '../prime-view/rules/RuleCard.tsx';
 
 describe('RuleCard', () => {
   it('shows a weight slider with its scale and signed value', () => {
