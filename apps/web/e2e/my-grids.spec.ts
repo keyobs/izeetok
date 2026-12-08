@@ -74,16 +74,10 @@ test('matches the Essential mockup and the Geometry page width, with working too
   expect(scoreBubble.circleWidth).toBe(scoreBubble.meterWidth);
   expect(scoreBubble.centerOffset).toBeLessThan(1);
   expect(layout.meta[0].center).toBeCloseTo(layout.meta[1].center, 0); expect(layout.meta[1].center).toBeCloseTo(layout.meta[2].center, 0);
-  expect(layout.meta.map((child) => child.tag)).toEqual(['TIME', 'INPUT', 'BUTTON']);
-  expect(layout.meta[1].width).toBeGreaterThanOrEqual(150);
-  expect(layout.meta[1].x - layout.meta[0].right).toBe(32);
-  expect(layout.meta[2].x - layout.meta[1].right).toBe(32);
-  const crownPosition = await item.evaluate((element) => {
-    const card = element.getBoundingClientRect();
-    const crown = element.querySelector('[data-testid="saved-grid-favorite-toggle"]')!.getBoundingClientRect();
-    return { top: crown.top - card.top, right: card.right - crown.right };
-  });
-  expect(crownPosition).toEqual({ top: 18, right: 18 });
+  expect(layout.meta.map((child) => child.tag)).toEqual(['TIME', 'INPUT', 'BUTTON', 'BUTTON']);
+  expect(layout.meta[1].x - layout.meta[0].right).toBe(18);
+  expect(layout.meta[2].x - layout.meta[1].right).toBe(18);
+  await expect(item.getByTestId('saved-grid-meta').getByTestId('saved-grid-favorite-toggle')).toBeVisible();
   await expect(item.getByTestId('saved-grid-save')).toHaveCount(0);
   await item.getByTestId('saved-grid-score-structure').click();
   await expect(page.getByRole('tooltip')).toContainText('ne mesure pas les chances de gagner');
@@ -99,9 +93,9 @@ test('matches the Essential mockup and the Geometry page width, with working too
   await item.getByTestId('saved-grid-save').click();
   await expect(item.getByTestId('saved-grid-name')).toHaveValue('Ma grille');
   await expect(item.getByTestId('saved-grid-name')).toHaveAttribute('readonly');
-  await expect(item.getByTestId('saved-grid-favorite-badge')).toBeVisible();
+  await expect(item.getByTestId('saved-grid-favorite-toggle')).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await expect(page.getByTestId('saved-grid-played-badge')).toBeVisible();
+  await expect(item.getByTestId('saved-grid-favorite-toggle')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('saved-grid-numbers')).toContainText('50');
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(item.getByTestId('saved-grid-score-structure')).toBeVisible();
@@ -112,11 +106,11 @@ test('matches the Essential mockup and the Geometry page width, with working too
   });
   expect(mobile.nextRow).toBe(true); expect(mobile.overflow).toBe(false);
   await item.getByTestId('saved-grid-edit').click();
+  await expect(item.getByTestId('saved-grid-played')).toBeChecked();
   await item.getByTestId('saved-grid-favorite').uncheck();
   await item.getByTestId('saved-grid-played').uncheck();
   await item.getByTestId('saved-grid-save').click();
-  await expect(item.getByTestId('saved-grid-favorite-badge')).toHaveCount(0);
-  await expect(item.getByTestId('saved-grid-played-badge')).toHaveCount(0);
+  await expect(item.getByTestId('saved-grid-favorite-toggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test.describe('narrow touch screen', () => {

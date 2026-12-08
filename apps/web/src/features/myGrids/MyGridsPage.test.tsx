@@ -139,8 +139,7 @@ describe('MyGridsPage', () => {
     await user.click(item.getByTestId('saved-grid-save'));
     await waitFor(() => expect(item.getByTestId('saved-grid-name')).toHaveAttribute('readonly'));
     expect(patches).toEqual([{ name: 'Ma grille', numbers: [3, 17, 28, 34, 50], stars: [2, 9], isFavorite: true, isPlayed: true }]);
-    expect(item.getByTestId('saved-grid-favorite-badge')).toBeInTheDocument();
-    expect(item.getByTestId('saved-grid-played-badge')).toBeInTheDocument();
+    expect(item.getByTestId('saved-grid-favorite-toggle')).toHaveAttribute('aria-pressed', 'true');
     await user.click(item.getByTestId('saved-grid-collapse'));
     expect(item.getByText('À venir')).toBeVisible();
   });
