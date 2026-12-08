@@ -7,9 +7,10 @@ test('construire une stratégie -> lancer le backtest -> voir les résultats', a
   await page.goto('/laboratory');
 
   await page.getByTestId('rule-toggle-above-31').check();
-  await page.getByTestId('window-toggle-1').check();
+  await page.getByTestId('window-toggle-1').click();
+  await expect(page.getByTestId('window-toggle-1')).toHaveAttribute('aria-pressed', 'true');
 
-  await page.getByTestId('run-experiment-button').click();
+  await page.getByTestId('play-rules').click();
 
   await expect(page.getByTestId('experiment-results')).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('baseline-comparison').locator('tbody tr')).toHaveCount(5);
@@ -17,4 +18,9 @@ test('construire une stratégie -> lancer le backtest -> voir les résultats', a
   await expect(page.getByTestId('generated-grid-row').first()).toBeVisible();
   await expect(page.getByTestId('experiment-row')).toHaveCount(1);
   await expect(page.getByTestId('non-predictive-disclaimer')).toBeVisible();
+
+  // Play stays off until something the test depends on changes.
+  await expect(page.getByTestId('run-experiment-button')).toBeDisabled();
+  await page.getByTestId('seed-roll-button').click();
+  await expect(page.getByTestId('run-experiment-button')).toBeEnabled();
 });
