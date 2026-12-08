@@ -12,8 +12,9 @@ import type { RulesState } from './strategyFormRules.ts';
 import { runExperiment } from './runExperiment.ts';
 import type { TemporalWindow } from '@izeetok/analysis/scoring/TemporalWindow';
 import type { Strategy } from '../../analysis/strategy/Strategy.ts';
+import { proposeGrids } from '../../analysis/strategy/proposeGrids.ts';
 import { readSessionJSON, removeSessionItem, writeSessionJSON } from '../../utils/sessionStorage.ts';
-import { CURRENT_TEST_STORAGE_KEY, buildCurrentTest, parseCurrentTest } from './currentTest.ts';
+import { CURRENT_TEST_STORAGE_KEY, PROPOSAL_COUNT_MAX, buildCurrentTest, parseCurrentTest } from './currentTest.ts';
 import type { CurrentTest } from './currentTest.ts';
 
 const DEFAULT_MONTE_CARLO_SAMPLES = '200';
@@ -132,7 +133,7 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
       monteCarloSampleCount: clampedMonteCarloSampleCount,
     });
 
-    const test = buildCurrentTest(experiment, draws, {
+    const params = {
       strategyName,
       seed: clampedSeed,
       rulesState: clampedRulesState,
@@ -140,7 +141,10 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
       validationPercent: clampedValidationPercent,
       windows: selectedWindows,
       monteCarloSampleCount: clampedMonteCarloSampleCount,
-    });
+    };
+    // Grids to play use the whole history: the next draw is the one to come.
+    const proposals = proposeGrids(strategy, draws, PROPOSAL_COUNT_MAX);
+    const test = buildCurrentTest(experiment, draws, params, proposals);
     writeSessionJSON(CURRENT_TEST_STORAGE_KEY, test);
     setCurrentTest(test);
     setIsDirty(false);

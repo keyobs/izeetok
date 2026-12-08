@@ -1,0 +1,114 @@
+.proposals {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.intro {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.counterLabel {
+  flex: 1;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-temporal) 18%, transparent);
+  color: var(--accent-temporal);
+  cursor: pointer;
+
+  &:disabled {
+    background: var(--surface-raised);
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-temporal);
+    outline-offset: 2px;
+  }
+}
+
+.count {
+  min-width: 24px;
+  font-size: var(--text-lg);
+  font-weight: 800;
+  text-align: center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--surface-raised);
+}
+
+.rowLabel {
+  flex: none;
+  width: 56px;
+  color: var(--accent-temporal);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.balls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ball {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-temporal) 22%, transparent);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.star {
+  width: 38px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent-originality) 20%, transparent);
+  color: var(--accent-originality);
+}
