@@ -60,8 +60,8 @@ const LaboratoryScreen = ({
   validationPercent,
   onValidationPercentChange,
   testPercent,
-  selectedWindows,
-  toggleWindow,
+  selectedWindow,
+  onSelectWindow,
   monteCarloSampleCount,
   onMonteCarloSampleCountChange,
   currentTest,
@@ -195,22 +195,23 @@ const LaboratoryScreen = ({
             playTestId="play-experiment"
           >
             <div className={styles.windowsRow}>
-              <span className={styles.fieldLabel}>
-                Périodes analysées
+              <span className={styles.fieldLabel} id="windows-label">
+                Période analysée
                 <BubbleHelper
                   label="Aide : périodes"
                   className={styles.help}
-                  content="Les statistiques des règles sont calculées sur ces périodes. Aucune n'est privilégiée."
+                  content="Les statistiques des règles sont calculées sur cette période."
                 />
               </span>
-              <div className={styles.windowChips}>
+              <div className={styles.windowChips} role="radiogroup" aria-labelledby="windows-label">
                 {TEMPORAL_WINDOWS.map((window) => (
                   <button
                     key={String(window)}
                     type="button"
                     className={styles.windowChip}
-                    aria-pressed={selectedWindows.includes(window)}
-                    onClick={() => toggleWindow(window)}
+                    role="radio"
+                    aria-checked={selectedWindow === window}
+                    onClick={() => onSelectWindow(window)}
                     data-testid={`window-toggle-${window}`}
                   >
                     {windowLabel(window)}

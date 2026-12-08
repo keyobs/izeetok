@@ -50,7 +50,7 @@ describe('useLaboratoryPage', { timeout: 30000 }, () => {
       first.result.current.setStrategyName('Retardataires');
       first.result.current.onSeedChange('123');
       first.result.current.updateRule('number-frequency', { weight: '-40' });
-      first.result.current.toggleWindow(3);
+      first.result.current.onSelectWindow(12);
     });
     act(() => {
       first.result.current.onRunExperiment();
@@ -64,7 +64,7 @@ describe('useLaboratoryPage', { timeout: 30000 }, () => {
     expect(result.current.strategyName).toBe('Retardataires');
     expect(result.current.seed).toBe('123');
     expect(result.current.rulesState['number-frequency'].weight).toBe('-40');
-    expect(result.current.selectedWindows).toEqual(['all', 3]);
+    expect(result.current.selectedWindow).toBe(12);
     expect(result.current.isDirty).toBe(false);
   });
 
@@ -98,17 +98,17 @@ describe('useLaboratoryPage', { timeout: 30000 }, () => {
     expect(result.current.seed).toBe('77');
   });
 
-  it('toggles a temporal window and computes the test percentage', () => {
+  it('selects a single temporal window, 3 years by default, and computes the test percentage', () => {
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
 
     expect(result.current.testPercent).toBe(15);
-    expect(result.current.selectedWindows).toEqual(['all']);
+    expect(result.current.selectedWindow).toBe(3);
 
     act(() => {
-      result.current.toggleWindow(3);
+      result.current.onSelectWindow(12);
     });
 
-    expect(result.current.selectedWindows).toEqual(['all', 3]);
+    expect(result.current.selectedWindow).toBe(12);
   });
 
   it('mirrors raw text verbatim while typing, including interim states like a lone "-"', () => {
@@ -183,7 +183,7 @@ describe('useLaboratoryPage', { timeout: 30000 }, () => {
       () => result.current.onSeedChange('7'),
       () => result.current.onRollSeed(),
       () => result.current.updateRule('above-31', { enabled: true }),
-      () => result.current.toggleWindow(3),
+      () => result.current.onSelectWindow(12),
       () => result.current.onTrainPercentChange('60'),
       () => result.current.onValidationPercentChange('20'),
       () => result.current.onMonteCarloSampleCountChange('2'),

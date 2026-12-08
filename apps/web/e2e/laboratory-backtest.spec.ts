@@ -8,7 +8,7 @@ test('construire une stratégie -> lancer le backtest -> voir les résultats', a
 
   await page.getByTestId('rule-toggle-above-31').check();
   await page.getByTestId('window-toggle-1').click();
-  await expect(page.getByTestId('window-toggle-1')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('window-toggle-1')).toHaveAttribute('aria-checked', 'true');
 
   await page.getByTestId('play-rules').click();
 

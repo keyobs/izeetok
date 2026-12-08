@@ -18,6 +18,7 @@ import { CURRENT_TEST_STORAGE_KEY, PROPOSAL_COUNT_MAX, buildCurrentTest, parseCu
 import type { CurrentTest } from './currentTest.ts';
 
 const DEFAULT_MONTE_CARLO_SAMPLES = '200';
+const DEFAULT_WINDOW: TemporalWindow = 3;
 export const SEED_MIN = 0;
 export const SEED_MAX = 999999;
 export const PERCENT_MIN = 0;
@@ -41,8 +42,9 @@ export interface LaboratoryPageViewModel {
   validationPercent: string;
   onValidationPercentChange: (value: string) => void;
   testPercent: number;
-  selectedWindows: TemporalWindow[];
-  toggleWindow: (window: TemporalWindow) => void;
+  // A single analysed period: picking one replaces the previous choice.
+  selectedWindow: TemporalWindow;
+  onSelectWindow: (window: TemporalWindow) => void;
   monteCarloSampleCount: string;
   onMonteCarloSampleCountChange: (value: string) => void;
   // The last launched test, restored from sessionStorage on load; null
@@ -67,7 +69,7 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
   const [rulesState, setRulesState] = useState<RulesState>(storedParams?.rulesState ?? DEFAULT_RULES_STATE);
   const [trainPercent, setTrainPercent] = useState(String(storedParams?.trainPercent ?? 70));
   const [validationPercent, setValidationPercent] = useState(String(storedParams?.validationPercent ?? 15));
-  const [selectedWindows, setSelectedWindows] = useState<TemporalWindow[]>(storedParams?.windows ?? ['all']);
+  const [selectedWindow, setSelectedWindow] = useState<TemporalWindow>(storedParams?.windows[0] ?? DEFAULT_WINDOW);
   const [monteCarloSampleCount, setMonteCarloSampleCount] = useState(
     String(storedParams?.monteCarloSampleCount ?? DEFAULT_MONTE_CARLO_SAMPLES),
   );
@@ -94,10 +96,9 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
     setIsDirty(true);
   };
 
-  const toggleWindow = (window: TemporalWindow) => {
-    setSelectedWindows((previous) =>
-      previous.includes(window) ? previous.filter((w) => w !== window) : [...previous, window],
-    );
+  const onSelectWindow = (window: TemporalWindow) => {
+    if (window === selectedWindow) return;
+    setSelectedWindow(window);
     setIsDirty(true);
   };
 
@@ -129,7 +130,7 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
       draws,
       trainRatio: clampedTrainPercent / 100,
       validationRatio: clampedValidationPercent / 100,
-      windows: selectedWindows,
+      windows: [selectedWindow],
       monteCarloSampleCount: clampedMonteCarloSampleCount,
     });
 
@@ -139,7 +140,7 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
       rulesState: clampedRulesState,
       trainPercent: clampedTrainPercent,
       validationPercent: clampedValidationPercent,
-      windows: selectedWindows,
+      windows: [selectedWindow],
       monteCarloSampleCount: clampedMonteCarloSampleCount,
     };
     // Grids to play use the whole history: the next draw is the one to come.
@@ -172,8 +173,8 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
     validationPercent,
     onValidationPercentChange: markingDirty(setValidationPercent),
     testPercent,
-    selectedWindows,
-    toggleWindow,
+    selectedWindow,
+    onSelectWindow,
     monteCarloSampleCount,
     onMonteCarloSampleCountChange: markingDirty(setMonteCarloSampleCount),
     currentTest,

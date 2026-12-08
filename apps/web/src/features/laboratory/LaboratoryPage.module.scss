@@ -189,7 +189,7 @@
   font: 600 var(--text-sm) var(--sans);
   cursor: pointer;
 
-  &[aria-pressed='true'] {
+  &[aria-checked='true'] {
     background: var(--accent-temporal);
     color: var(--bg);
   }
