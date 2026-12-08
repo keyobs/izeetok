@@ -5,18 +5,17 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import type { AuthContextValue } from '../auth/AuthContext.ts';
 import { AuthContext } from '../auth/AuthContext.ts';
 import { accountFixture, anonymousAuth } from '../../testing/authFixtures.ts';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MyGridsPage from './MyGridsPage.tsx';
 
 const renderPage = (auth: AuthContextValue = anonymousAuth) => render(
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AuthContext.Provider value={auth}>
+  <AuthContext.Provider value={auth}>
     <MemoryRouter initialEntries={['/mes-grilles']}>
       <Routes>
         <Route path="/mes-grilles" element={<MyGridsPage />} />
         <Route path="/login" element={<h1>Connexion</h1>} />
       </Routes>
     </MemoryRouter>
-  </AuthContext.Provider></QueryClientProvider>,
+  </AuthContext.Provider>,
 );
 
 describe('MyGridsPage', () => {
@@ -41,7 +40,7 @@ describe('MyGridsPage', () => {
   });
 
   it('shows the personal page for an authenticated user', () => {
-    renderPage({ ...anonymousAuth, status: 'authenticated', isAuthenticated: true, user: accountFixture, apiFetch: async () => Response.json({ items: [], hasMore: false }) });
+    renderPage({ ...anonymousAuth, status: 'authenticated', isAuthenticated: true, user: accountFixture });
     expect(screen.getByRole('heading', { name: 'Mes grilles' })).toBeInTheDocument();
     expect(screen.getByTestId('my-grids-page')).toHaveTextContent('Votre espace personnel');
   });

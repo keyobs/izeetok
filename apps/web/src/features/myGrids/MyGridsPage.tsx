@@ -1,14 +1,10 @@
+import styles from './MyGridsPage.module.scss';
 import { Navigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.ts';
-import { useMyGridsPage } from './useMyGridsPage.ts';
-import MyGridsScreen from './MyGridsScreen.tsx';
 
-const MyGridsWorkspace = () => {
-  const model = useMyGridsPage();
-  return <MyGridsScreen {...model} />;
-};
 const MyGridsPage = () => {
   const { user, isLoading, status, reloadUser } = useAuth();
+
   if (isLoading) return <p role="status">Vérification de votre session…</p>;
   if (status === 'unavailable') return (
     <div role="status">
@@ -17,7 +13,14 @@ const MyGridsPage = () => {
     </div>
   );
   if (!user) return <Navigate to="/login" replace />;
-  // Remount local drafts whenever the account changes.
-  return <MyGridsWorkspace key={user.id} />;
+
+  return (
+    <section className={styles.page} aria-labelledby="my-grids-heading" data-testid="my-grids-page">
+      <h1 id="my-grids-heading">Mes grilles</h1>
+      <p>Votre espace personnel dédié à vos grilles EuroMillions.</p>
+      <p>La gestion de vos grilles sera disponible prochainement.</p>
+    </section>
+  );
 };
+
 export default MyGridsPage;

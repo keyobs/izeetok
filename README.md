@@ -77,12 +77,13 @@ and no refresh request. The client starts once under React StrictMode too.
 
 ## Personal saved grids
 
-The authenticated `/mes-grilles` page lists the current user's saved grids,
-newest first. Users can save a grid and edit its optional name, five numbers,
-two stars, favorite flag and already-played flag. Both flags default to false
-and can be cleared independently. The already-played flag does not create or
-modify a dated `GridPlay` declaration; those declarations keep their snapshots.
-Testing or evaluating a grid does not automatically save it.
+The API lists the current user's saved grids, newest first, and supports saving
+and editing their optional name, five numbers, two stars, favorite flag and
+already-played flag. Both flags default to false and can be cleared independently.
+The already-played flag does not create or modify a dated `GridPlay` declaration;
+those declarations keep their snapshots. Testing or evaluating a grid does not
+automatically save it. The `/mes-grilles` frontend page remains a placeholder;
+the list and editing interface are not connected to these endpoints yet.
 
 Cookie-authenticated endpoints use the session owner, including for admins:
 
