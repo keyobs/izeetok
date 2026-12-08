@@ -1,15 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { RECENT_DRAWS } from '../../../testing/recentDrawsFixture.ts';
 import type { Draw } from '@izeetok/analysis/draw/Draw';
-import { parseFdjCsv } from '@izeetok/analysis/draw/parseFdjCsv';
 import { evaluateGrid } from '@izeetok/analysis/scoring/evaluateGrid';
 import { TEMPORAL_WINDOWS } from '@izeetok/analysis/scoring/TemporalWindow';
 import type { Strategy } from '../../../analysis/strategy/Strategy.ts';
 import { runExperiment } from '../core/runExperiment.ts';
 
-const REAL_CSV_PATH = resolve(process.cwd(), 'public/results/euromillions_202002.csv');
-const draws = parseFdjCsv(readFileSync(REAL_CSV_PATH, 'utf8'));
+const draws = RECENT_DRAWS;
 
 const strategyOf = (rules: Strategy['rules'], seed = 42): Strategy => ({
   id: 'test-strategy',
@@ -18,11 +15,8 @@ const strategyOf = (rules: Strategy['rules'], seed = 42): Strategy => ({
   seed,
 });
 
-// Every run computes descriptive scores for each backtested grid, which is
-// slow under a full parallel test run.
-describe('runExperiment', { timeout: 30000 }, () => {
-  // Skipped: takes more than 5s (heavy backtest with descriptive scores).
-  it.skip('produces a fully-populated Experiment with generatedGrids matching the test-range steps', () => {
+describe('runExperiment', () => {
+  it('produces a fully-populated Experiment with generatedGrids matching the test-range steps', () => {
     const strategy = strategyOf([{ kind: 'number-frequency' }, { kind: 'recency' }]);
 
     const experiment = runExperiment({

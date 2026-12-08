@@ -1,20 +1,19 @@
 import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
+import { RECENT_DRAWS } from '../../../testing/recentDrawsFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../testing/renderWithProviders.tsx';
 import LaboratoryPage from '../LaboratoryPage.tsx';
 
-// Every run computes descriptive scores for each backtested grid, which is
-// slow under a full parallel test run.
-describe('LaboratoryPage', { timeout: 30000 }, () => {
+describe('LaboratoryPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     sessionStorage.clear();
   });
 
   it('renders without crashing', () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
 
     renderWithProviders(<LaboratoryPage />);
 
@@ -22,7 +21,7 @@ describe('LaboratoryPage', { timeout: 30000 }, () => {
   });
 
   it('hides the side panel until a test runs, then shows the draws and the recap', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
     const user = userEvent.setup();
 
     renderWithProviders(<LaboratoryPage />);
@@ -51,7 +50,7 @@ describe('LaboratoryPage', { timeout: 30000 }, () => {
   });
 
   it('shows the three sections and disables every Play button once the test has run', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
     const user = userEvent.setup();
 
     renderWithProviders(<LaboratoryPage />);
@@ -76,7 +75,7 @@ describe('LaboratoryPage', { timeout: 30000 }, () => {
   });
 
   it('caps the strategy name at 140 characters', () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
 
     renderWithProviders(<LaboratoryPage />);
 

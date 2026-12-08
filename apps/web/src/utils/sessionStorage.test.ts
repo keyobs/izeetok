@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { clearSessionStorage, readSessionJSON, removeSessionItem, writeSessionJSON } from './sessionStorage.ts';
 

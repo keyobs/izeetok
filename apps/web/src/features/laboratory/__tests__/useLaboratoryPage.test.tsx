@@ -1,4 +1,5 @@
 import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
+import { RECENT_DRAWS } from '../../../testing/recentDrawsFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,16 +12,14 @@ const wrapper = ({ children }: { children: ReactNode }) => {
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 };
 
-// Every run computes descriptive scores for each backtested grid, which is
-// slow under a full parallel test run.
-describe('useLaboratoryPage', { timeout: 30000 }, () => {
+describe('useLaboratoryPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     sessionStorage.clear();
   });
 
   it('runs a test, keeps it as the current test and stores it for the session', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
 
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
 
@@ -43,7 +42,7 @@ describe('useLaboratoryPage', { timeout: 30000 }, () => {
   });
 
   it('restores the stored test and pre-fills the form with its params', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
     const first = renderHook(() => useLaboratoryPage(), { wrapper });
     await waitFor(() => expect(first.result.current.isHistoryLoading).toBe(false));
     act(() => {
@@ -78,7 +77,7 @@ describe('useLaboratoryPage', { timeout: 30000 }, () => {
   });
 
   it('resets the current test but keeps the form values', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
     await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
     act(() => {
@@ -129,7 +128,7 @@ describe('useLaboratoryPage', { timeout: 30000 }, () => {
   });
 
   it('clamps every bound to its real domain only when the experiment actually runs', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
     await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
 
@@ -157,9 +156,8 @@ describe('useLaboratoryPage', { timeout: 30000 }, () => {
     expect(result.current.currentTest?.params.seed).toBe(999999);
   });
 
-  // Skipped: takes more than 5s (heavy backtest with descriptive scores).
-  it.skip('marks the test as dirty until it runs, then again on any setting change but the name', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+  it('marks the test as dirty until it runs, then again on any setting change but the name', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch(RECENT_DRAWS));
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
     await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
     // Keep each of the runs below cheap.

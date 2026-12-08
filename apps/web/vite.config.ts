@@ -40,10 +40,17 @@ export default defineConfig(({ command, mode }) => ({
     },
   },
   test: {
-    environment: 'jsdom',
     // Let jsdom provide browser storage instead of Node 26's server-side API.
     execArgv: ['--no-webstorage'],
     setupFiles: ['./src/testing/testSetup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    // Half the cores: the heavy analysis tests starve each other beyond that.
+    maxWorkers: '50%',
+    projects: [
+      // Components and hooks render into jsdom.
+      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['src/**/*.test.tsx'] } },
+      // Pure logic skips the jsdom start-up; a .ts test that needs the DOM
+      // opts in with a `// @vitest-environment jsdom` docblock.
+      { extends: true, test: { name: 'node', environment: 'node', include: ['src/**/*.test.ts'] } },
+    ],
   },
 }));

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountFixture as account, sessionResponse } from '../../../testing/authFixtures.ts';
 import { AuthClient, AuthenticationError, SessionChangedError, SessionExpiredError } from '../authClient.ts';

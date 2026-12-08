@@ -7,10 +7,29 @@ import { parseGrid } from '@izeetok/analysis/grid/Grid';
 import { gridKey } from '@izeetok/analysis/grid/gridKey';
 import { REAL_CSV_TEXT } from './testCsvFixture.ts';
 
-export const createAnalysisFetch = (input: Draw[] = parseFdjCsv(REAL_CSV_TEXT)) => {
+const prepareDataset = (input: Draw[]) => {
   const draws = [...input].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
   const revision = createHash('sha256').update(JSON.stringify(draws)).digest('hex');
-  const prepared = prepareHistory(draws);
+  return { draws, revision, prepared: prepareHistory(draws) };
+};
+
+// Preparing the full real history is costly: do it once per test file, and once
+// per distinct input array.
+let defaultDataset: ReturnType<typeof prepareDataset> | undefined;
+const datasets = new WeakMap<Draw[], ReturnType<typeof prepareDataset>>();
+
+const datasetOf = (input?: Draw[]) => {
+  if (!input) return (defaultDataset ??= prepareDataset(parseFdjCsv(REAL_CSV_TEXT)));
+  let dataset = datasets.get(input);
+  if (!dataset) {
+    dataset = prepareDataset(input);
+    datasets.set(input, dataset);
+  }
+  return dataset;
+};
+
+export const createAnalysisFetch = (input?: Draw[]) => {
+  const { draws, revision, prepared } = datasetOf(input);
   const fetcher: typeof fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (url.endsWith('/analysis/history')) return Response.json({ revision, draws });
