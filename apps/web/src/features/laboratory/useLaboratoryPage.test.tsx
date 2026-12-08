@@ -88,4 +88,57 @@ describe('useLaboratoryPage', () => {
     expect(result.current.rulesState['parity-target'].oddCount).toBe('5');
     expect(result.current.experiments[0].seed).toBe(999999);
   });
+
+  it('marks the test as dirty until it runs, then again on any setting change but the name', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch());
+    const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
+    await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
+    // Keep each of the runs below cheap.
+    act(() => {
+      result.current.onMonteCarloSampleCountChange('1');
+    });
+
+    expect(result.current.isDirty).toBe(true);
+
+    act(() => {
+      result.current.onRunExperiment();
+    });
+    expect(result.current.isDirty).toBe(false);
+
+    act(() => {
+      result.current.setStrategyName('Autre nom');
+    });
+    expect(result.current.isDirty).toBe(false);
+
+    const changes: (() => void)[] = [
+      () => result.current.onSeedChange('7'),
+      () => result.current.onRollSeed(),
+      () => result.current.updateRule('above-31', { enabled: true }),
+      () => result.current.toggleWindow(3),
+      () => result.current.onTrainPercentChange('60'),
+      () => result.current.onValidationPercentChange('20'),
+      () => result.current.onMonteCarloSampleCountChange('2'),
+    ];
+    for (const change of changes) {
+      act(() => {
+        result.current.onRunExperiment();
+      });
+      expect(result.current.isDirty).toBe(false);
+      act(change);
+      expect(result.current.isDirty).toBe(true);
+    }
+  }, 30000);
+
+  it('rolls a seed within bounds', () => {
+    const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
+
+    act(() => {
+      result.current.onRollSeed();
+    });
+
+    const seed = Number(result.current.seed);
+    expect(Number.isInteger(seed)).toBe(true);
+    expect(seed).toBeGreaterThanOrEqual(0);
+    expect(seed).toBeLessThanOrEqual(999999);
+  });
 });

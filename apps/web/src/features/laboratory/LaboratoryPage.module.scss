@@ -5,12 +5,38 @@
   text-align: left;
 }
 
-.intro {
-  color: var(--text-muted);
-  font-size: var(--text-lg);
-  max-width: 42rem;
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
+.headerIcon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent-temporal) 18%, transparent);
+  color: var(--accent-temporal);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.intro {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+// Results still render below the form until they move to the side panel.
 .section {
   display: flex;
   flex-direction: column;
@@ -21,85 +47,197 @@
   padding: var(--space-5);
 }
 
-.sectionIntro {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  max-width: 60ch;
-}
-
-.fieldHint {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  max-width: 60ch;
-}
-
-.ruleRow {
+.form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--border);
-
-  &:last-child {
-    border-bottom: none;
-  }
+  gap: 18px;
 }
 
-.ruleControls {
+.field {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-
-  label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--text);
-    font-size: var(--text-sm);
-    flex: 1;
-  }
-
-  input[type='checkbox'] {
-    accent-color: var(--accent-primary);
-    width: 1rem;
-    height: 1rem;
-  }
-
-  input[type='number'] {
-    width: 5.5rem;
-    font-family: var(--mono);
-  }
-}
-
-.ruleDescription {
-  margin: 0;
-  padding-left: calc(1rem + var(--space-2));
+  flex-direction: column;
+  gap: 6px;
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
 
-.formRow {
+.fieldLabel {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-  align-items: flex-end;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+
+  .field & {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: 400;
+  }
 }
 
-.windowChecks {
+.help {
+  color: var(--accent-temporal);
+}
+
+.strategyFields {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--space-4);
+}
 
-  label {
+.nameInput {
+  width: 320px;
+  max-width: 100%;
+}
+
+.seedRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.seedInput {
+  width: 120px;
+}
+
+.rollButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-temporal) 18%, transparent);
+  color: var(--accent-temporal);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-temporal);
+    outline-offset: 2px;
+  }
+}
+
+.activeBadge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-confidence) 15%, transparent);
+  color: var(--accent-confidence);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.ruleGroups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ruleGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  gap: var(--space-3);
+}
+
+.windowsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px var(--space-4);
+}
+
+.windowChips {
+  display: flex;
+  flex: 1 1 480px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.windowChip {
+  flex: 1;
+  height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 999px;
+  background: var(--border);
+  color: var(--text-muted);
+  font: 600 var(--text-sm) var(--sans);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--accent-temporal);
+    color: var(--bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-temporal);
+    outline-offset: 2px;
+  }
+}
+
+// History split and Monte Carlo side by side, 50% each.
+.testSettings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px 28px;
+}
+
+.splitLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: var(--text-xs);
+
+  span {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-    color: var(--text);
+    gap: 6px;
   }
 
-  input {
-    accent-color: var(--accent-primary);
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
   }
+}
+
+.trainDot {
+  background: var(--accent-temporal);
+}
+
+.validationDot {
+  background: var(--accent-structure);
+}
+
+.testDot {
+  background: var(--accent-confidence);
+}
+
+.settingValue {
+  margin-left: auto;
+  color: var(--accent-temporal);
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.runBar {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .tableWrapper {
