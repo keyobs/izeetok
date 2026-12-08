@@ -40,6 +40,7 @@ export interface LaboratoryPageViewModel {
   setStrategyName: Dispatch<SetStateAction<string>>;
   seed: string;
   onSeedChange: (value: string) => void;
+  onRollSeed: () => void;
   rulesState: RulesState;
   updateRule: (kind: (typeof RULE_KINDS)[number], patch: Partial<RulesState[(typeof RULE_KINDS)[number]]>) => void;
   trainPercent: string;
@@ -54,6 +55,10 @@ export interface LaboratoryPageViewModel {
   experiments: Experiment[];
   selectedExperiment: Experiment | null;
   onSelectExperiment: (experimentId: string) => void;
+  // True until a test runs, then again as soon as anything the test depends
+  // on changes (seed, rules, test settings) - but not the strategy name,
+  // which doesn't change the outcome.
+  isDirty: boolean;
   onRunExperiment: () => void;
   onExportExperiment: (experiment: Experiment) => void;
 }
@@ -68,6 +73,14 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
   const [monteCarloSampleCount, setMonteCarloSampleCount] = useState(DEFAULT_MONTE_CARLO_SAMPLES);
   const [experiments, setExperiments] = useState<Experiment[]>([]);
   const [selectedExperimentId, setSelectedExperimentId] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(true);
+
+  const markingDirty =
+    <T>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value);
+      setIsDirty(true);
+    };
 
   const { draws, isLoading: isHistoryLoading, isError: isDrawsError, refetch: onRetryDraws } = useDraws();
   const testPercent =
@@ -79,12 +92,14 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
   // numbers reach the math.
   const updateRule = (kind: (typeof RULE_KINDS)[number], patch: Partial<RulesState[typeof kind]>) => {
     setRulesState((previous) => ({ ...previous, [kind]: { ...previous[kind], ...patch } }));
+    setIsDirty(true);
   };
 
   const toggleWindow = (window: TemporalWindow) => {
     setSelectedWindows((previous) =>
       previous.includes(window) ? previous.filter((w) => w !== window) : [...previous, window],
     );
+    setIsDirty(true);
   };
 
   const onRunExperiment = () => {
@@ -121,6 +136,7 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
 
     setExperiments((previous) => [experiment, ...previous]);
     setSelectedExperimentId(experiment.id);
+    setIsDirty(false);
   };
 
   const selectedExperiment = experiments.find((experiment) => experiment.id === selectedExperimentId) ?? null;
@@ -132,21 +148,23 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
     strategyName,
     setStrategyName,
     seed,
-    onSeedChange: setSeed,
+    onSeedChange: markingDirty(setSeed),
+    onRollSeed: () => markingDirty(setSeed)(String(Math.floor(Math.random() * (SEED_MAX + 1)))),
     rulesState,
     updateRule,
     trainPercent,
-    onTrainPercentChange: setTrainPercent,
+    onTrainPercentChange: markingDirty(setTrainPercent),
     validationPercent,
-    onValidationPercentChange: setValidationPercent,
+    onValidationPercentChange: markingDirty(setValidationPercent),
     testPercent,
     selectedWindows,
     toggleWindow,
     monteCarloSampleCount,
-    onMonteCarloSampleCountChange: setMonteCarloSampleCount,
+    onMonteCarloSampleCountChange: markingDirty(setMonteCarloSampleCount),
     experiments,
     selectedExperiment,
     onSelectExperiment: setSelectedExperimentId,
+    isDirty,
     onRunExperiment,
     onExportExperiment: downloadExperiment,
   };

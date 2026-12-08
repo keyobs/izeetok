@@ -41,37 +41,54 @@ export const RULE_KINDS: StrategyRuleKind[] = [
   'star-frequency',
 ];
 
+// Rules are displayed grouped by control type: weighted rules (a -100..+100
+// slider), then on/off constraints, then the sum range.
 export const SCORING_KINDS: StrategyRuleKind[] = [
   'number-frequency',
-  'above-31',
-  'repeat-from-previous',
-  'recency',
   'star-frequency',
+  'recency',
+  'repeat-from-previous',
+  'above-31',
 ];
 
+export const CHECK_KINDS: StrategyRuleKind[] = ['decade-spread', 'parity-target'];
+
 export const RULE_LABELS: Record<StrategyRuleKind, string> = {
-  'number-frequency': 'Fréquence des numéros (poids négatif = rareté)',
+  'number-frequency': 'Fréquence des numéros',
   'above-31': 'Favoriser les numéros > 31',
-  'repeat-from-previous': 'Répétition du tirage précédent',
-  recency: 'Proximité récente (poids négatif = numéros en retard)',
-  'decade-spread': 'Répartition par dizaine (signature)',
+  'repeat-from-previous': 'Répétition du dernier tirage',
+  recency: 'Proximité récente',
+  'decade-spread': 'Répartir par dizaine',
   'sum-range': 'Plage de somme',
-  'parity-target': 'Parité cible',
+  'parity-target': 'Numéros impairs',
   'star-frequency': 'Fréquence des étoiles',
 };
 
 export const RULE_DESCRIPTIONS: Record<StrategyRuleKind, string> = {
   'number-frequency':
-    "Favorise les numéros les plus sortis dans l'historique. Poids négatif : favorise au contraire les numéros les moins sortis.",
-  'above-31': 'Donne un bonus fixe à tous les numéros supérieurs à 31, sans regarder leur historique.',
-  'repeat-from-previous': 'Favorise les numéros présents dans le tout dernier tirage enregistré.',
+    "Favorise les numéros les plus sortis dans l'historique. Vers la gauche : favorise au contraire les numéros les moins sortis.",
+  'above-31':
+    'Donne un bonus fixe à tous les numéros supérieurs à 31, sans regarder leur historique. Vers la gauche : les pénalise.',
+  'repeat-from-previous':
+    'Favorise les numéros présents dans le tout dernier tirage enregistré. Vers la gauche : les évite.',
   recency:
-    "Favorise les numéros sortis récemment. Poids négatif : favorise au contraire les numéros absents depuis longtemps (\"en retard\").",
+    'Favorise les numéros sortis récemment. Vers la gauche : favorise les numéros absents depuis longtemps (« en retard »).',
   'decade-spread':
-    'Répartit les 5 numéros sur des dizaines différentes (1-10, 11-20, ... 41-50) plutôt que de les laisser se concentrer.',
-  'sum-range': 'Remplace des numéros jusqu\'à ce que la somme des 5 numéros tombe dans la plage choisie.',
-  'parity-target': 'Remplace des numéros jusqu\'à atteindre le nombre de numéros impairs souhaité.',
-  'star-frequency': "Favorise les étoiles les plus sorties dans l'historique.",
+    'Répartit les 5 numéros sur des dizaines différentes (1-10, 11-20 … 41-50) plutôt que de les laisser se concentrer.',
+  'sum-range':
+    "Remplace des numéros jusqu'à ce que la somme des 5 numéros tombe dans la plage choisie (entre 15 et 240).",
+  'parity-target': "Remplace des numéros jusqu'à atteindre le nombre de numéros impairs souhaité parmi les 5.",
+  'star-frequency':
+    "Favorise les étoiles les plus sorties dans l'historique. Vers la gauche : favorise les moins sorties.",
+};
+
+// What each end of a weight slider means, in plain words.
+export const WEIGHT_SCALE_LABELS: Partial<Record<StrategyRuleKind, { negative: string; positive: string }>> = {
+  'number-frequency': { negative: 'Rares', positive: 'Fréquents' },
+  'star-frequency': { negative: 'Rares', positive: 'Fréquentes' },
+  recency: { negative: 'En retard', positive: 'Récents' },
+  'repeat-from-previous': { negative: 'Évite', positive: 'Favorise' },
+  'above-31': { negative: 'Pénalise', positive: 'Favorise' },
 };
 
 export const DEFAULT_RULES_STATE: RulesState = {
