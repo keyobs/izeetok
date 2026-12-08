@@ -19,6 +19,8 @@ export interface SavedGridDto {
 }
 export interface GridPage { limit: number; offset: number }
 export interface GridRepository {
+  find(userId: string, input: Pick<GridInput, 'numbers' | 'stars'>): Promise<SavedGridDto | null>;
+  delete(userId: string, id: string): Promise<boolean>;
   list(userId: string, page: GridPage): Promise<SavedGridDto[]>;
   create(userId: string, input: GridInput): Promise<SavedGridDto>;
   update(userId: string, id: string, input: Partial<GridInput>): Promise<SavedGridDto | null>;
@@ -36,6 +38,17 @@ const data = (input: Partial<GridInput>) => ({
   ...(input.isPlayed !== undefined ? { isPlayed: input.isPlayed } : {}),
 });
 export const createGridRepository = (database: Pick<Database, 'savedGrid'>): GridRepository => ({
+  async find(userId, input) {
+    const row = await database.savedGrid.findFirst({
+      where: { userId, numbers: { equals: [...input.numbers].sort((a, b) => a - b) }, stars: { equals: [...input.stars].sort((a, b) => a - b) } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select,
+    });
+    return row ? toDto(row) : null;
+  },
+  async delete(userId, id) {
+    const result = await database.savedGrid.deleteMany({ where: { id, userId } });
+    return result.count === 1;
+  },
   async list(userId, { limit, offset }) {
     const rows = await database.savedGrid.findMany({ where: { userId }, select, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit, skip: offset });
     return rows.map(toDto);

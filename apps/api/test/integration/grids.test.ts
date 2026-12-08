@@ -21,6 +21,10 @@ test('saved grids isolate owners, persist edits and flags, and preserve dated pl
       assert.deepEqual(saved.stars, [1, 2]);
       assert.equal(saved.isFavorite, false);
       assert.equal(saved.isPlayed, false);
+      assert.equal((await repository.find(user.id, { numbers: [5, 4, 3, 2, 1], stars: [2, 1] }))?.id, saved.id);
+      assert.equal(await repository.find(other.id, { numbers: saved.numbers, stars: saved.stars }), null);
+      assert.equal(await repository.find(user.id, { numbers: saved.numbers, stars: [11, 12] }), null);
+      assert.equal(await repository.delete(other.id, saved.id), false);
       assert.deepEqual(await repository.list(other.id, { limit: 20, offset: 0 }), []);
       assert.equal(await repository.update(other.id, saved.id, { name: 'Stolen', isFavorite: true }), null);
       assert.equal(await repository.update(user.id, randomUUID(), { isPlayed: true }), null);
@@ -39,6 +43,14 @@ test('saved grids isolate owners, persist edits and flags, and preserve dated pl
       assert.equal(persisted.name, null);
       assert.deepEqual(persisted.numbers, edited?.numbers);
       assert.equal(await tx.gridPlay.count({ where: { gridId: saved.id } }), 1);
+      const duplicate = await repository.create(user.id, { numbers: persisted.numbers, stars: persisted.stars, name: 'Another saved copy' });
+      assert.equal(await repository.delete(user.id, saved.id), true);
+      assert.equal(await repository.delete(user.id, saved.id), false);
+      assert.equal((await repository.find(user.id, { numbers: persisted.numbers, stars: persisted.stars }))?.id, duplicate.id);
+      const retained = await tx.gridPlay.findUniqueOrThrow({ where: { id: play.id } });
+      assert.equal(retained.gridId, null);
+      assert.deepEqual(retained.numbers, snapshot.numbers);
+      assert.deepEqual(retained.stars, snapshot.stars);
       throw rollback;
     }, { timeout: 30_000 });
   } catch (error) { if (error !== rollback) throw error; }

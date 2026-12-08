@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Grid } from '@izeetok/analysis/grid/Grid';
 import { parseGrid } from '@izeetok/analysis/grid/Grid';
+import { gridKey } from '@izeetok/analysis/grid/gridKey';
 import type { AuthContextValue } from '../features/auth/AuthContext.ts';
 
 const savedGridSchema = z.object({
@@ -10,10 +11,26 @@ const savedGridSchema = z.object({
   createdAt: z.iso.datetime(), updatedAt: z.iso.datetime(),
 }).transform((item) => ({ ...item, ...parseGrid(item) }));
 const pageSchema = z.object({ items: z.array(savedGridSchema), hasMore: z.boolean() });
+const lookupSchema = z.object({ item: savedGridSchema.nullable() });
 export type SavedGrid = z.infer<typeof savedGridSchema>;
 export type SavedGridsPage = z.infer<typeof pageSchema>;
 export interface SavedGridUpdate extends Grid { name: string | null; isFavorite: boolean; isPlayed: boolean }
 type ApiFetch = AuthContextValue['apiFetch'];
+
+export const findSavedGrid = async (apiFetch: ApiFetch, grid: Grid, signal: AbortSignal): Promise<SavedGrid | null> => {
+  const response = await apiFetch('/users/me/grids/lookup', {
+    method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(parseGrid(grid)),
+  });
+  if (!response.ok) throw new Error('Impossible de vérifier si cette grille est enregistrée.');
+  const raw: unknown = await response.json();
+  const { item } = lookupSchema.parse(raw);
+  if (item && gridKey(item) !== gridKey(grid)) throw new Error('La grille reçue ne correspond pas à la saisie.');
+  return item;
+};
+export const deleteSavedGrid = async (apiFetch: ApiFetch, id: string): Promise<void> => {
+  const response = await apiFetch(`/users/me/grids/${id}`, { method: 'DELETE' });
+  if (!response.ok && response.status !== 404) throw new Error('La grille n’a pas pu être retirée. Veuillez réessayer.');
+};
 
 export const loadSavedGrids = async (apiFetch: ApiFetch, offset: number, signal: AbortSignal): Promise<SavedGridsPage> => {
   const response = await apiFetch(`/users/me/grids?limit=20&offset=${offset}`, { signal });

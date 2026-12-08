@@ -23,6 +23,8 @@ const setup = (t: TestContext, authenticated = true, overrides: Partial<GridRepo
       users: { list: unavailable, create: unavailable, update: unavailable, delete: unavailable, byId: unavailable },
     },
     grids: {
+      find: async (...args) => { calls.push(args); return grid; },
+      delete: async (...args) => { calls.push(args); return true; },
       list: async (...args) => { calls.push(args); return [grid]; },
       create: async (...args) => { calls.push(args); return { ...grid, ...args[1] }; },
       update: async (...args) => { calls.push(args); return { ...grid, ...args[2] }; },
@@ -82,4 +84,42 @@ test('missing or foreign grids return the same 404 and bounded pagination report
   const { app } = setup(t, true, { update: async () => null, list: async () => [grid, grid] });
   assert.equal((await app.inject({ method: 'PATCH', url: `/users/me/grids/${gridId}`, headers, payload: { name: 'x' } })).statusCode, 404);
   assert.deepEqual((await app.inject({ url: '/users/me/grids?limit=1&offset=2', headers })).json(), { items: [grid], hasMore: true });
+});
+
+test('lookup and removal use the session owner, enforce validation and preserve empty responses', async (t) => {
+  const { app, calls } = setup(t);
+  const input = { numbers: grid.numbers, stars: grid.stars };
+  const found = await app.inject({ method: 'POST', url: '/users/me/grids/lookup', headers: { ...headers, 'x-user-id': 'another-user' }, payload: input });
+  assert.equal(found.statusCode, 200);
+  assert.deepEqual(found.json(), { item: grid });
+  assert.equal(found.headers['cache-control'], 'no-store');
+  const removed = await app.inject({ method: 'DELETE', url: `/users/me/grids/${gridId}`, headers });
+  assert.equal(removed.statusCode, 204);
+  assert.equal(removed.body, '');
+  assert.deepEqual(calls, [[ownId, input], [ownId, gridId]]);
+});
+
+test('lookup and deletion reject anonymous, hostile origins, invalid IDs and injected owners', async (t) => {
+  const { app, calls } = setup(t);
+  for (const origin of ['', 'https://untrusted.example']) {
+    assert.equal((await app.inject({ method: 'DELETE', url: `/users/me/grids/${gridId}`, headers: { ...headers, origin } })).statusCode, 403);
+    assert.equal((await app.inject({ method: 'POST', url: '/users/me/grids/lookup', headers: { ...headers, origin }, payload: { numbers: grid.numbers, stars: grid.stars } })).statusCode, 403);
+  }
+  for (const payload of [{ numbers: [1, 1, 2, 3, 4], stars: grid.stars }, { numbers: grid.numbers, stars: grid.stars, userId: ownId }]) {
+    assert.equal((await app.inject({ method: 'POST', url: '/users/me/grids/lookup', headers, payload })).statusCode, 400);
+  }
+  assert.equal((await app.inject({ method: 'DELETE', url: '/users/me/grids/invalid', headers })).statusCode, 400);
+  assert.equal(calls.length, 0);
+  const anonymous = setup(t, false);
+  assert.equal((await anonymous.app.inject({ method: 'POST', url: '/users/me/grids/lookup', headers, payload: { numbers: grid.numbers, stars: grid.stars } })).statusCode, 401);
+  assert.equal((await anonymous.app.inject({ method: 'DELETE', url: `/users/me/grids/${gridId}`, headers })).statusCode, 401);
+  assert.equal(anonymous.calls.length, 0);
+});
+
+test('lookup absence is explicit and removal conceals missing or foreign IDs', async (t) => {
+  const { app } = setup(t, true, { find: async () => null, delete: async () => false });
+  const found = await app.inject({ method: 'POST', url: '/users/me/grids/lookup', headers, payload: { numbers: grid.numbers, stars: grid.stars } });
+  assert.equal(found.statusCode, 200);
+  assert.deepEqual(found.json(), { item: null });
+  assert.equal((await app.inject({ method: 'DELETE', url: `/users/me/grids/${gridId}`, headers })).statusCode, 404);
 });

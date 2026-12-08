@@ -10,6 +10,16 @@
   align-items: flex-end;
   gap: var(--space-5);
 }
+.starsFieldset {
+  position: relative;
+  > legend { padding-right: 38px; }
+}
+.starsAction {
+  position: absolute;
+  top: -18px;
+  right: 4px;
+  background: var(--surface);
+}
 
 .numberInput {
   width: 3rem;

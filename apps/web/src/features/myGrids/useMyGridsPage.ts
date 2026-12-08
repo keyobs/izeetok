@@ -20,10 +20,11 @@ export const useMyGridsPage = () => {
   });
   const mutation = useMutation({
     mutationFn: ({ id, input }: { id: string; input: SavedGridUpdate }) => updateSavedGrid(apiFetch, id, input),
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
       client.setQueryData<InfiniteData<SavedGridsPage>>(queryKey, (previous) => previous ? {
         ...previous, pages: previous.pages.map((page) => ({ ...page, items: page.items.map((item) => item.id === saved.id ? saved : item) })),
       } : previous);
+      await client.invalidateQueries({ queryKey: ['saved-grid-membership', user?.id] });
     },
     retry: false,
   });
@@ -39,6 +40,7 @@ export const useMyGridsPage = () => {
       });
       setFormKey((key) => key + 1);
       await client.invalidateQueries({ queryKey });
+      await client.invalidateQueries({ queryKey: ['saved-grid-membership', user?.id] });
     },
     onSettled: () => { creating.current = false; },
     retry: false,

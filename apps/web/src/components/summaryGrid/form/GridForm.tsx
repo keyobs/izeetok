@@ -1,5 +1,7 @@
 import styles from './GridForm.module.scss';
+import type { ReactNode } from 'react';
 import type { Grid } from '@izeetok/analysis/grid/Grid';
+import { gridSchema } from '@izeetok/analysis/grid/Grid';
 import { useGridInput } from './useGridInput.ts';
 import GridInput from './GridInput.tsx';
 
@@ -8,6 +10,7 @@ interface GridFormProps {
   submitLabel: string;
   submitButtonTestId?: string;
   initialGrid?: Grid | null;
+  renderStarsAction?: (grid: Grid | null) => ReactNode;
 }
 
 const GridForm = ({
@@ -15,6 +18,7 @@ const GridForm = ({
   submitLabel,
   submitButtonTestId = 'evaluate-button',
   initialGrid = null,
+  renderStarsAction,
 }: GridFormProps) => {
   const {
     numberInputs,
@@ -40,6 +44,7 @@ const GridForm = ({
     handleSubmit,
     handleFormKeyDown,
   } = useGridInput({ onSubmit, initialGrid });
+  const parsed = renderStarsAction ? gridSchema.safeParse({ numbers: numberInputs.map(Number), stars: starInputs.map(Number) }) : null;
 
   return (
     <div className={styles.formWrapper}>
@@ -65,8 +70,9 @@ const GridForm = ({
             />
           ))}
         </fieldset>
-        <fieldset>
+        <fieldset className={renderStarsAction ? styles.starsFieldset : undefined}>
           <legend>Étoiles (1-12)</legend>
+          {renderStarsAction && <div className={styles.starsAction} onKeyDown={(event) => { if (event.key === 'Enter') event.stopPropagation(); }}>{renderStarsAction(parsed?.success ? parsed.data : null)}</div>}
           {starInputs.map((value, index) => (
             <GridInput
               key={`star-${index}`}

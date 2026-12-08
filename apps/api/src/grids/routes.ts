@@ -44,6 +44,21 @@ export const registerGridRoutes = (app: FastifyInstance, grids: GridRepository, 
     scope.post<{ Body: GridInput }>('/users/me/grids', {
       schema: { body: { type: 'object', additionalProperties: false, required: ['numbers', 'stars'], properties }, response: { 201: gridSchema } },
     }, async (request, reply) => reply.code(201).send(await grids.create(request.principal!.userId, request.body)));
+    scope.post<{ Body: Pick<GridInput, 'numbers' | 'stars'> }>('/users/me/grids/lookup', {
+      schema: {
+        body: { type: 'object', additionalProperties: false, required: ['numbers', 'stars'], properties: { numbers, stars } },
+        response: { 200: { type: 'object', properties: { item: { anyOf: [gridSchema, { type: 'null' }] } } } },
+      },
+    }, async (request) => ({ item: await grids.find(request.principal!.userId, request.body) }));
+    scope.delete<{ Params: { id: string } }>('/users/me/grids/:id', {
+      schema: {
+        params: { type: 'object', additionalProperties: false, required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } },
+        response: { 204: { type: 'null' } },
+      },
+    }, async (request, reply) => {
+      if (!await grids.delete(request.principal!.userId, request.params.id)) return reply.code(404).send({ error: 'Grid not found' });
+      return reply.code(204).send();
+    });
     scope.patch<{ Params: { id: string }; Body: Partial<GridInput> }>('/users/me/grids/:id', {
       schema: {
         params: { type: 'object', additionalProperties: false, required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } },

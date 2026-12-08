@@ -14,7 +14,10 @@ const grid: SavedGrid = {
   id: '44444444-4444-4444-8444-444444444444', name: 'Grille du vendredi', numbers: [3, 17, 28, 34, 46], stars: [2, 9],
   isFavorite: false, isPlayed: false, createdAt: '2026-12-04T10:00:00.000Z', updatedAt: '2026-12-04T10:00:00.000Z',
 };
-const authenticated = (apiFetch: AuthContextValue['apiFetch']): AuthContextValue => ({ ...anonymousAuth, status: 'authenticated', isAuthenticated: true, user: accountFixture, apiFetch });
+const authenticated = (apiFetch: AuthContextValue['apiFetch']): AuthContextValue => ({
+  ...anonymousAuth, status: 'authenticated', isAuthenticated: true, user: accountFixture,
+  apiFetch: (path, options) => path === '/users/me/grids/lookup' ? Promise.resolve(Response.json({ item: null })) : apiFetch(path, options),
+});
 const renderPage = (auth: AuthContextValue = anonymousAuth) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const tree = (value: AuthContextValue) => <QueryClientProvider client={client}><AuthContext.Provider value={value}>

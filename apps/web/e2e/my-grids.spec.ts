@@ -42,6 +42,7 @@ test('matches the Essential mockup and the Geometry page width, with working too
   let saved = { ...fixtureGrid };
   await page.route('**/api/auth/session', (route) => route.fulfill({ json: { id: 'my-grids-user', email: 'alice@example.test', name: 'Alice', isAdmin: false } }));
   await page.route('**/api/users/me/grids**', (route) => {
+    if (route.request().url().endsWith('/lookup')) return route.fulfill({ json: { item: null } });
     if (route.request().method() === 'PATCH') {
       saved = { ...saved, ...route.request().postDataJSON() };
       return route.fulfill({ json: saved });
@@ -130,6 +131,7 @@ test('adds a grid with GridForm and the Enregistrer button on its right', async 
   let items: typeof fixtureGrid[] = [];
   await page.route('**/api/auth/session', (route) => route.fulfill({ json: { id: 'my-grids-user', email: 'alice@example.test', name: 'Alice', isAdmin: false } }));
   await page.route('**/api/users/me/grids**', (route) => {
+    if (route.request().url().endsWith('/lookup')) return route.fulfill({ json: { item: null } });
     if (route.request().method() === 'POST') {
       expect(route.request().postDataJSON()).toEqual({ numbers: fixtureGrid.numbers, stars: fixtureGrid.stars });
       items = [{ ...fixtureGrid }];
@@ -144,7 +146,7 @@ test('adds a grid with GridForm and the Enregistrer button on its right', async 
   const layout = await form.evaluate((element) => {
     const fields = element.querySelectorAll('fieldset');
     const stars = fields[1].getBoundingClientRect();
-    const save = element.querySelector('button')!.getBoundingClientRect();
+    const save = element.querySelector('[data-testid="saved-grid-create"]')!.getBoundingClientRect();
     return { right: save.x > stars.right, sameRow: save.y < stars.bottom && save.bottom > stars.y };
   });
   expect(layout).toEqual({ right: true, sameRow: true });
@@ -160,4 +162,52 @@ test('adds a grid with GridForm and the Enregistrer button on its right', async 
   await page.setViewportSize({ width: 320, height: 812 });
   await expect(button).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('clover adds and removes the current GridForm selection and stays synchronized with Mes grilles', async ({ page }) => {
+  let items: typeof fixtureGrid[] = [];
+  let additions = 0;
+  let removals = 0;
+  await page.addInitScript((grid) => localStorage.setItem('izeetok:evaluated-grid', JSON.stringify(grid)), { numbers: fixtureGrid.numbers, stars: fixtureGrid.stars });
+  await page.route('**/api/auth/session', (route) => route.fulfill({ json: { id: 'my-grids-user', email: 'alice@example.test', name: 'Alice', isAdmin: false } }));
+  await page.route('**/api/users/me/grids**', (route) => {
+    if (route.request().url().endsWith('/lookup')) return route.fulfill({ json: { item: items[0] ?? null } });
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({ numbers: fixtureGrid.numbers, stars: fixtureGrid.stars });
+      additions += 1; items = [{ ...fixtureGrid }];
+      return route.fulfill({ status: 201, json: items[0] });
+    }
+    if (route.request().method() === 'DELETE') {
+      expect(route.request().url()).toContain(fixtureGrid.id);
+      removals += 1; items = [];
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({ json: { items, hasMore: false } });
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/evaluation');
+  const clover = page.getByTestId('grid-collection-toggle');
+  await expect(clover).toBeEnabled();
+  await expect(clover).toHaveAttribute('aria-pressed', 'false');
+  const position = await clover.evaluate((button) => {
+    const box = button.getBoundingClientRect();
+    const fieldset = button.closest('fieldset')!.getBoundingClientRect();
+    return { rightGap: fieldset.right - box.right, topGap: box.top - fieldset.top };
+  });
+  expect(position.rightGap).toBeGreaterThanOrEqual(0); expect(position.rightGap).toBeLessThan(12);
+  expect(position.topGap).toBeLessThan(16); expect(position.topGap).toBeGreaterThan(-24);
+  await clover.click();
+  await expect(clover).toHaveAttribute('aria-pressed', 'true');
+  expect(additions).toBe(1);
+  await page.getByRole('link', { name: 'Mes grilles', exact: true }).click();
+  await expect(page.getByTestId('saved-grid-item')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Évaluation', exact: true }).click();
+  await expect(clover).toBeEnabled();
+  await expect(clover).toHaveAttribute('aria-pressed', 'true');
+  await clover.focus();
+  await page.keyboard.press('Enter');
+  await expect(clover).toHaveAttribute('aria-pressed', 'false');
+  expect(removals).toBe(1);
+  await page.getByRole('link', { name: 'Mes grilles', exact: true }).click();
+  await expect(page.getByTestId('saved-grids-empty')).toBeVisible();
 });

@@ -8,6 +8,7 @@ import AccountNavigation from '../features/auth/AccountNavigation.tsx';
 import { useAuth } from '../features/auth/AuthContext.ts';
 import GeometrySkeleton from '../features/geometry/GeometrySkeleton.tsx';
 import DiscoverySkeleton from '../features/discovery/DiscoverySkeleton.tsx';
+import GridCollectionToggle from '../features/myGrids/GridCollectionToggle.tsx';
 
 const NAV_ITEMS = [
   { to: '/evaluation', label: 'Évaluation' },
@@ -80,6 +81,7 @@ const AppLayout = () => {
           submitLabel="Mettre à jour ma grille"
           submitButtonTestId="global-grid-submit"
           grid={evaluatedGrid}
+          renderStarsAction={(grid) => <GridCollectionToggle grid={grid} />}
         />
       </div>}
       <main className={styles.content} data-testid="app-content">

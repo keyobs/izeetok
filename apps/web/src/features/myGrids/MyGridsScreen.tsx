@@ -2,6 +2,7 @@ import styles from './MyGridsPage.module.scss';
 import type { MyGridsPageModel } from './useMyGridsPage.ts';
 import GridForm from '../../components/summaryGrid/form/GridForm.tsx';
 import SavedGridItem from './SavedGridItem.tsx';
+import GridCollectionToggle from './GridCollectionToggle.tsx';
 
 const MyGridsScreen = (model: MyGridsPageModel) => (
   <section className={styles.page} aria-labelledby="my-grids-heading" data-testid="my-grids-page">
@@ -12,7 +13,7 @@ const MyGridsScreen = (model: MyGridsPageModel) => (
     </header>
     <div>
       <fieldset className={styles.createForm} disabled={model.busy} aria-label="Enregistrer une grille" data-testid="saved-grid-create-form">
-        <GridForm key={model.formKey} onSubmit={model.create} submitLabel={model.creating ? 'Enregistrement…' : 'Enregistrer'} submitButtonTestId="saved-grid-create" />
+        <GridForm key={model.formKey} onSubmit={model.create} submitLabel={model.creating ? 'Enregistrement…' : 'Enregistrer'} submitButtonTestId="saved-grid-create" renderStarsAction={(grid) => <GridCollectionToggle grid={grid} disabled={model.busy} />} />
       </fieldset>
       {model.createError && <p role="alert" className={styles.error}>{model.createError}</p>}
       {model.created && <p role="status" className={styles.createNotice}>Grille enregistrée.</p>}

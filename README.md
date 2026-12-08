@@ -91,11 +91,21 @@ section is reserved for future content. A shared `GridForm` above the list saves
 new grids with the Enregistrer button. Successful creation refreshes the list and
 clears the form; a failed request preserves the entered numbers for retry.
 
+Grid forms also expose a four-leaf clover at the top right of the stars fieldset.
+It adds the current valid grid to the signed-in user's collection or removes its
+matching saved copy. An outline means absent; a filled clover means saved.
+This control is independent of the favorite flag. Reordered numbers and stars
+identify the same grid. If several saved copies exist, removal targets only the
+most recent matching copy; other copies and dated play snapshots are preserved.
+
 Cookie-authenticated endpoints use the session owner, including for admins:
 
 - `GET /users/me/grids?limit=20&offset=0` returns `{ items, hasMore }` (maximum
   limit: 100).
 - `POST /users/me/grids` saves `{ name?, numbers, stars, isFavorite?, isPlayed? }`.
+- `POST /users/me/grids/lookup` reads the most recent matching saved grid for
+  `{ numbers, stars }`, returning `{ item }` or `{ item: null }`.
+- `DELETE /users/me/grids/:id` removes an owned saved grid and returns 204.
 - `PATCH /users/me/grids/:id` updates those same fields; numbers and stars must
   be supplied together. Missing and foreign-owned grids both return 404.
 

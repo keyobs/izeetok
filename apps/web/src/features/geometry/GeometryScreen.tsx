@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import type { TooltipContentProps, TooltipValueType } from 'recharts';
 import type { Grid } from '@izeetok/analysis/grid/Grid';
+import GridCollectionToggle from '../myGrids/GridCollectionToggle.tsx';
 import Bubble from '../../components/bubble/Bubble.tsx';
 import NumberChain from '../../components/bubble/NumberChain.tsx';
 import ChartLegend from '../../components/chartLegend/ChartLegend.tsx';
@@ -107,6 +108,7 @@ const GeometryScreen = ({
         onSubmit={onCustomGridSubmit}
         submitLabel="Analyser cette grille"
         submitButtonTestId="custom-grid-submit"
+        renderStarsAction={(grid) => <GridCollectionToggle grid={grid} />}
       />
     )}
 
