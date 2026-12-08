@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { test, type TestContext } from 'node:test';
 import { buildApp } from '../src/buildApp.js';
 import type { GridRepository, SavedGridDto } from '../src/grids/gridRepository.js';
+import { GridLimitError } from '../src/grids/gridRepository.js';
 
 const ownId = '33333333-3333-4333-8333-333333333333';
 const gridId = '44444444-4444-4444-8444-444444444444';
@@ -122,4 +123,19 @@ test('lookup absence is explicit and removal conceals missing or foreign IDs', a
   assert.equal(found.statusCode, 200);
   assert.deepEqual(found.json(), { item: null });
   assert.equal((await app.inject({ method: 'DELETE', url: `/users/me/grids/${gridId}`, headers })).statusCode, 404);
+});
+
+test('favorites filter stays scoped to the owner and validates its value', async (t) => {
+  const { app, calls } = setup(t);
+  assert.equal((await app.inject({ url: '/users/me/grids?isFavorite=true', headers })).statusCode, 200);
+  assert.deepEqual(calls, [[ownId, { limit: 21, offset: 0, isFavorite: true }]]);
+  assert.equal((await app.inject({ url: '/users/me/grids?isFavorite=invalid', headers })).statusCode, 400);
+});
+
+test('creation returns a clear conflict at the owner limit while editing stays available', async (t) => {
+  const { app } = setup(t, true, { create: async () => { throw new GridLimitError(); } });
+  const response = await app.inject({ method: 'POST', url: '/users/me/grids', headers, payload: { numbers: grid.numbers, stars: grid.stars, isFavorite: true, isPlayed: true } });
+  assert.equal(response.statusCode, 409);
+  assert.deepEqual(response.json(), { error: 'Saved grid limit reached', code: 'GRID_LIMIT_REACHED', limit: 50 });
+  assert.equal((await app.inject({ method: 'PATCH', url: `/users/me/grids/${gridId}`, headers, payload: { isFavorite: true } })).statusCode, 200);
 });

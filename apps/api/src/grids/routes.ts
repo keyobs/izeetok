@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { GridInput, GridPage, GridRepository } from './gridRepository.js';
+import { GridLimitError } from './gridRepository.js';
 import type { UserManagement } from '../users/routes.js';
 import { requireSession } from '../auth/requireSession.js';
 import { disableResponseCaching, requireTrustedOrigin } from '../auth/requestGuards.js';
@@ -33,17 +34,24 @@ export const registerGridRoutes = (app: FastifyInstance, grids: GridRepository, 
       schema: {
         querystring: { type: 'object', additionalProperties: false, properties: {
           limit: { type: 'integer', minimum: 1, maximum: 100 }, offset: { type: 'integer', minimum: 0, maximum: 100_000 },
+          isFavorite: { type: 'boolean' },
         } },
         response: { 200: { type: 'object', properties: { items: { type: 'array', items: gridSchema }, hasMore: { type: 'boolean' } } } },
       },
     }, async (request) => {
       const limit = request.query.limit ?? 20;
-      const rows = await grids.list(request.principal!.userId, { limit: limit + 1, offset: request.query.offset ?? 0 });
+      const rows = await grids.list(request.principal!.userId, { limit: limit + 1, offset: request.query.offset ?? 0, ...(request.query.isFavorite !== undefined ? { isFavorite: request.query.isFavorite } : {}) });
       return { items: rows.slice(0, limit), hasMore: rows.length > limit };
     });
     scope.post<{ Body: GridInput }>('/users/me/grids', {
       schema: { body: { type: 'object', additionalProperties: false, required: ['numbers', 'stars'], properties }, response: { 201: gridSchema } },
-    }, async (request, reply) => reply.code(201).send(await grids.create(request.principal!.userId, request.body)));
+    }, async (request, reply) => {
+      try { return reply.code(201).send(await grids.create(request.principal!.userId, request.body)); }
+      catch (error) {
+        if (error instanceof GridLimitError) return reply.code(409).send({ error: 'Saved grid limit reached', code: 'GRID_LIMIT_REACHED', limit: 50 });
+        throw error;
+      }
+    });
     scope.post<{ Body: Pick<GridInput, 'numbers' | 'stars'> }>('/users/me/grids/lookup', {
       schema: {
         body: { type: 'object', additionalProperties: false, required: ['numbers', 'stars'], properties: { numbers, stars } },

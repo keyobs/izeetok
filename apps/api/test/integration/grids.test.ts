@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createDatabase } from '@izeetok/database';
-import { createGridRepository } from '../../src/grids/gridRepository.js';
+import { createGridRepository, GridLimitError } from '../../src/grids/gridRepository.js';
 
 const connectionString = process.env.TEST_DATABASE_URL;
 if (!connectionString) throw new Error('TEST_DATABASE_URL is required for integration tests');
@@ -55,4 +55,32 @@ test('saved grids isolate owners, persist edits and flags, and preserve dated pl
     }, { timeout: 30_000 });
   } catch (error) { if (error !== rollback) throw error; }
   finally { await database.$disconnect(); }
+});
+
+test('concurrent creations stop at 50 across all flags, removal frees a slot, and edits remain available', async () => {
+  const database = createDatabase(connectionString);
+  const user = await database.user.create({ data: { email: `grid-limit-${randomUUID()}@example.test` } });
+  const repository = createGridRepository(database);
+  const input = { numbers: [1, 2, 3, 4, 5], stars: [1, 2] };
+  try {
+    await database.savedGrid.createMany({ data: Array.from({ length: 49 }, (_, index) => ({ ...input, userId: user.id, isFavorite: index % 2 === 0, isPlayed: index % 3 === 0 })) });
+    const results = await Promise.allSettled(Array.from({ length: 3 }, () => repository.create(user.id, input)));
+    assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+    for (const result of results) if (result.status === 'rejected') assert.ok(result.reason instanceof GridLimitError);
+    assert.equal(await database.savedGrid.count({ where: { userId: user.id } }), 50);
+    const first = (await repository.list(user.id, { limit: 1, offset: 0 }))[0];
+    await repository.update(user.id, first.id, { isFavorite: true, isPlayed: true });
+    await repository.delete(user.id, first.id);
+    const replacement = await repository.create(user.id, { ...input, isFavorite: true });
+    assert.equal(replacement.isFavorite, true);
+    assert.equal(await database.savedGrid.count({ where: { userId: user.id } }), 50);
+    const favorites = await repository.list(user.id, { limit: 100, offset: 0, isFavorite: true });
+    assert.ok(favorites.length > 0 && favorites.every((grid) => grid.isFavorite));
+    const oldest = await database.savedGrid.findFirstOrThrow({ where: { userId: user.id }, orderBy: { updatedAt: 'asc' } });
+    await repository.update(user.id, oldest.id, { name: 'Most recently edited' });
+    assert.equal((await repository.list(user.id, { limit: 1, offset: 0 }))[0].id, oldest.id);
+  } finally {
+    await database.user.delete({ where: { id: user.id } });
+    await database.$disconnect();
+  }
 });
