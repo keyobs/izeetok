@@ -1,0 +1,42 @@
+import { z } from 'zod';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import { parseGrid } from '@izeetok/analysis/grid/Grid';
+import type { AuthContextValue } from '../features/auth/AuthContext.ts';
+
+const savedGridSchema = z.object({
+  id: z.string().uuid(), name: z.string().nullable(),
+  numbers: z.array(z.number()), stars: z.array(z.number()),
+  isFavorite: z.boolean(), isPlayed: z.boolean(),
+  createdAt: z.iso.datetime(), updatedAt: z.iso.datetime(),
+}).transform((item) => ({ ...item, ...parseGrid(item) }));
+const pageSchema = z.object({ items: z.array(savedGridSchema), hasMore: z.boolean() });
+export type SavedGrid = z.infer<typeof savedGridSchema>;
+export type SavedGridsPage = z.infer<typeof pageSchema>;
+export interface SavedGridUpdate extends Grid { name: string | null; isFavorite: boolean; isPlayed: boolean }
+type ApiFetch = AuthContextValue['apiFetch'];
+
+export const loadSavedGrids = async (apiFetch: ApiFetch, offset: number, signal: AbortSignal): Promise<SavedGridsPage> => {
+  const response = await apiFetch(`/users/me/grids?limit=20&offset=${offset}`, { signal });
+  if (!response.ok) throw new Error('Impossible de charger vos grilles enregistrées.');
+  const raw: unknown = await response.json();
+  return pageSchema.parse(raw);
+};
+export const createSavedGrid = async (apiFetch: ApiFetch, grid: Grid): Promise<SavedGrid> => {
+  const response = await apiFetch('/users/me/grids', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(parseGrid(grid)),
+  });
+  if (!response.ok) throw new Error('La grille n’a pas pu être enregistrée. Veuillez réessayer.');
+  const raw: unknown = await response.json();
+  return savedGridSchema.parse(raw);
+};
+export const updateSavedGrid = async (apiFetch: ApiFetch, id: string, input: SavedGridUpdate): Promise<SavedGrid> => {
+  const response = await apiFetch(`/users/me/grids/${id}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(response.status === 404 ? 'Cette grille n’est plus disponible. Rechargez la liste.'
+    : 'Les modifications n’ont pas pu être enregistrées. Veuillez réessayer.');
+  const raw: unknown = await response.json();
+  const saved = savedGridSchema.parse(raw);
+  if (saved.id !== id) throw new Error('La réponse ne correspond pas à la grille modifiée.');
+  return saved;
+};

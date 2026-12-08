@@ -82,8 +82,14 @@ and editing their optional name, five numbers, two stars, favorite flag and
 already-played flag. Both flags default to false and can be cleared independently.
 The already-played flag does not create or modify a dated `GridPlay` declaration;
 those declarations keep their snapshots. Testing or evaluating a grid does not
-automatically save it. The `/mes-grilles` frontend page remains a placeholder;
-the list and editing interface are not connected to these endpoints yet.
+automatically save it. The `/mes-grilles` page lists the authenticated user's
+collection and edits existing grids within their cards. It uses the same content
+width as Geometry, with compact circular score tooltips and a second score row on
+mobile. The pencil opens editing for the title, numbers, stars and both flags;
+Save persists the changes and Cancel restores the saved values. The disclosure
+section is reserved for future content. A shared `GridForm` above the list saves
+new grids with the Enregistrer button. Successful creation refreshes the list and
+clears the form; a failed request preserves the entered numbers for retry.
 
 Cookie-authenticated endpoints use the session owner, including for admins:
 

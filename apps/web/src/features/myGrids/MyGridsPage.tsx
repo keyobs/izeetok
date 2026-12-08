@@ -1,6 +1,12 @@
-import styles from './MyGridsPage.module.scss';
 import { Navigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.ts';
+import { useMyGridsPage } from './useMyGridsPage.ts';
+import MyGridsScreen from './MyGridsScreen.tsx';
+
+const MyGridsWorkspace = () => {
+  const model = useMyGridsPage();
+  return <MyGridsScreen {...model} />;
+};
 
 const MyGridsPage = () => {
   const { user, isLoading, status, reloadUser } = useAuth();
@@ -14,13 +20,8 @@ const MyGridsPage = () => {
   );
   if (!user) return <Navigate to="/login" replace />;
 
-  return (
-    <section className={styles.page} aria-labelledby="my-grids-heading" data-testid="my-grids-page">
-      <h1 id="my-grids-heading">Mes grilles</h1>
-      <p>Votre espace personnel dédié à vos grilles EuroMillions.</p>
-      <p>La gestion de vos grilles sera disponible prochainement.</p>
-    </section>
-  );
+  // A different account must never inherit an unsaved draft.
+  return <MyGridsWorkspace key={user.id} />;
 };
 
 export default MyGridsPage;
