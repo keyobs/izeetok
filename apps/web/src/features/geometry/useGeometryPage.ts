@@ -23,11 +23,13 @@ export const SOURCE_HINTS: Record<ReferenceSource, string> = {
 };
 
 interface SumAmplitudePoint {
+  grid: Grid;
   sum: number;
   range: number;
 }
 
 interface SumStdDevPoint {
+  grid: Grid;
   sum: number;
   stdDev: number;
 }

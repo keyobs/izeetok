@@ -12,8 +12,8 @@ export const geometryHistoryOptions = (revision: string | null, history: Prepare
   queryFn: () => {
     if (!history) throw new Error('History is required');
     return {
-      sumAmplitudeData: history.latestFirst.map(({ descriptor }) => ({ sum: descriptor.sum, range: descriptor.range })),
-      sumStdDevData: history.latestFirst.map(({ descriptor }) => ({ sum: descriptor.sum, stdDev: descriptor.features.values.stdDev })),
+      sumAmplitudeData: history.latestFirst.map(({ descriptor }) => ({ sum: descriptor.sum, range: descriptor.range, grid: descriptor.grid })),
+      sumStdDevData: history.latestFirst.map(({ descriptor }) => ({ sum: descriptor.sum, stdDev: descriptor.features.values.stdDev, grid: descriptor.grid })),
       decadeCounts: DECADE_LABELS.map((_, index) => history.entries.reduce(
         (total, { descriptor }) => total + descriptor.decadeBuckets[index], 0,
       )),
@@ -36,8 +36,8 @@ export const geometryReferenceOptions = (
     const descriptor = evaluation.descriptor;
     const neighbors = evaluation.neighbors.filter(({ item }) => item.id !== excludedDrawId).slice(0, 10);
     return {
-      referenceSumAmplitude: [{ sum: descriptor.sum, range: descriptor.range }],
-      referenceSumStdDev: [{ sum: descriptor.sum, stdDev: descriptor.features.values.stdDev }],
+      referenceSumAmplitude: [{ sum: descriptor.sum, range: descriptor.range, grid: descriptor.grid }],
+      referenceSumStdDev: [{ sum: descriptor.sum, stdDev: descriptor.features.values.stdDev, grid: descriptor.grid }],
       referenceDecades: descriptor.decadeBuckets,
       neighbors,
       maxNeighborDistance: Math.max(0, ...neighbors.map((neighbor) => neighbor.distance)),

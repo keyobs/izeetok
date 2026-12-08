@@ -37,6 +37,8 @@ clarification si elles changent une décision métier ou un contrat.
   clarifier les ambiguïtés métier et les décisions difficiles à inverser.
 - Garder le changement centré sur la demande. Ne pas créer de dossiers, d'alias,
   de couches ou d'abstractions avant un besoin concret.
+- Chaque artifact ou étude de design doit être consultable via une URL locale
+  fonctionnelle, communiquée à l'utilisateur ; l'aperçu dans la conversation ne suffit pas.
 - Terminer par les fichiers réellement touchés, le comportement obtenu, les
   vérifications réalisées et leurs éventuelles limites.
 - `.claude/agents/` et `.agents/workflows/feature.md` décrivent l'outillage Claude.
