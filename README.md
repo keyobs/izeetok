@@ -65,6 +65,7 @@ pnpm --filter @izeetok/web exec playwright install chrome
 ```text
 apps/web/            React application
 apps/api/            Fastify API
+apps/automation/     FDJ result collection worker (collection only)
 packages/analysis/   Shared mathematical analysis
 packages/database/   Prisma schema, migrations and database client
 ```
@@ -73,6 +74,40 @@ At startup, `GET /auth/session` returns the profile (200), an anonymous response
 without a body when no auth cookies are present (204), or an authentication
 failure eligible for refresh (401). Anonymous visits make one session request
 and no refresh request. The client starts once under React StrictMode too.
+
+## Draw collection worker
+
+`apps/automation` runs independently of the web and API servers. It reads the
+dated official FDJ page, validates its visible grid against embedded result data,
+and emits JSON including the official identifier. This first stage collects
+results only: it does not write to the database or update the website yet.
+
+```sh
+pnpm exec turbo run build --filter=@izeetok/automation
+pnpm --filter @izeetok/automation collect --once --date 2026-12-01
+pnpm --filter @izeetok/automation start
+```
+
+Without arguments, the worker waits for Tuesdays and Fridays, polls every
+30 seconds from 21:10 to 22:00 in `Europe/Paris`, and stops polling after a
+complete result or a terminal failure. The process remains alive for future
+sessions. SIGINT/SIGTERM cancels requests and waits.
+
+Copy `apps/automation/.env.example` to `apps/automation/.env` to customize days,
+hours, timezone, polling and network limits. `collect` and `start` load only this
+workspace's `.env`, preserving existing shell variables. `pnpm dev` does not
+start the worker. `--once` explicitly bypasses the publication window; a missing
+result exits with code 2, an error with code 1, and a collected result with 0.
+
+Replay a downloaded HTML file without network access:
+
+```sh
+pnpm --filter @izeetok/automation collect --html /absolute/path/result.html --date 2026-12-01
+```
+
+Completed sessions are remembered in process memory only. Persistent import
+idempotency, Vercel deployment and the Hobby instance controller are subsequent
+steps. See [crawler design and decisions](docs/DRAWS_CRAWLER.md).
 
 ## Deployment configuration
 
