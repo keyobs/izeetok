@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Draw } from '@izeetok/analysis/draw/Draw';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
 import { TEMPORAL_WINDOWS } from '@izeetok/analysis/scoring/TemporalWindow';
 import type { Experiment } from './runExperiment.ts';
 import { RULE_KINDS } from './strategyFormRules.ts';
@@ -14,7 +15,12 @@ export const CURRENT_TEST_STORAGE_KEY = 'izeetok.laboratory.currentTest';
 
 // Bump when the shape changes: an older stored test is then ignored instead
 // of breaking the page.
-const CURRENT_TEST_VERSION = 2;
+const CURRENT_TEST_VERSION = 3;
+
+// Grids to play: all are computed at launch, the panel shows 1 to 7 of them.
+export const PROPOSAL_COUNT_MIN = 1;
+export const PROPOSAL_COUNT_MAX = 7;
+export const PROPOSAL_COUNT_DEFAULT = 5;
 
 const ruleConfigSchema = z.object({
   enabled: z.boolean(),
@@ -52,6 +58,8 @@ const currentTestSchema = z.object({
   }),
   meanMatchedNumbers: z.number(),
   meanMatchedStars: z.number(),
+  // Grids to play for the next draw, built with the rules on the whole history.
+  proposals: z.array(gridSchema).max(PROPOSAL_COUNT_MAX),
   // One row per backtested draw of the test period, most recent first.
   draws: z.array(
     z.object({
@@ -83,7 +91,12 @@ export const parseCurrentTest = (raw: unknown): CurrentTest | null => {
 
 const countCommon = (left: number[], right: number[]): number => left.filter((value) => right.includes(value)).length;
 
-export const buildCurrentTest = (experiment: Experiment, draws: Draw[], params: CurrentTestParams): CurrentTest => {
+export const buildCurrentTest = (
+  experiment: Experiment,
+  draws: Draw[],
+  params: CurrentTestParams,
+  proposals: Grid[],
+): CurrentTest => {
   const drawsByDate = new Map(draws.map((draw) => [draw.date, draw]));
 
   const rows: BacktestDrawRow[] = experiment.results.generatedGrids.flatMap((evaluated) => {
@@ -112,6 +125,7 @@ export const buildCurrentTest = (experiment: Experiment, draws: Draw[], params: 
     params,
     meanMatchedNumbers: experiment.results.metrics.meanMatchedNumbers,
     meanMatchedStars: experiment.results.metrics.meanMatchedStars,
+    proposals: proposals.map((grid) => ({ numbers: [...grid.numbers], stars: [...grid.stars] })),
     draws: rows.sort((a, b) => b.date.localeCompare(a.date)),
   };
 };

@@ -30,7 +30,7 @@ const experiment = runExperiment({
 });
 
 describe('buildCurrentTest', () => {
-  const test = buildCurrentTest(experiment, draws, params);
+  const test = buildCurrentTest(experiment, draws, params, []);
 
   it('keeps one row per backtested draw, most recent first', () => {
     expect(test.draws).toHaveLength(experiment.results.generatedGrids.length);
@@ -74,7 +74,7 @@ describe('buildCurrentTest', () => {
 
 describe('parseCurrentTest', () => {
   it('rejects anything that is not a current test of the expected version', () => {
-    const valid = JSON.parse(JSON.stringify(buildCurrentTest(experiment, draws, params)));
+    const valid = JSON.parse(JSON.stringify(buildCurrentTest(experiment, draws, params, [])));
 
     expect(parseCurrentTest(null)).toBeNull();
     expect(parseCurrentTest('nope')).toBeNull();

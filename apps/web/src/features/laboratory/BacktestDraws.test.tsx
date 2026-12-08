@@ -15,7 +15,7 @@ const row = (day: number): BacktestDrawRow => ({
 });
 
 const testWith = (rows: BacktestDrawRow[]): CurrentTest => ({
-  version: 2,
+  version: 3,
   createdAt: '2026-12-08T10:00:00.000Z',
   params: {
     strategyName: 'Ma stratégie',
@@ -28,6 +28,7 @@ const testWith = (rows: BacktestDrawRow[]): CurrentTest => ({
   },
   meanMatchedNumbers: 0.5,
   meanMatchedStars: 0.2,
+  proposals: [],
   draws: rows,
 });
 
