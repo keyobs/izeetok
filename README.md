@@ -77,7 +77,8 @@ and no refresh request. The client starts once under React StrictMode too.
 
 ## Personal saved grids
 
-The API lists the current user's saved grids, newest first, and supports saving
+The API lists the current user's saved grids by latest update (creation initially),
+newest first, and supports saving
 and editing their optional name, five numbers, two stars, favorite flag and
 already-played flag. Both flags default to false and can be cleared independently.
 The already-played flag does not create or modify a dated `GridPlay` declaration;
@@ -87,7 +88,9 @@ collection and edits existing grids within their cards. It uses the same content
 width as Geometry, with compact circular score tooltips and a second score row on
 mobile. The pencil opens editing for the title, numbers, stars and both flags;
 Save persists the changes and Cancel restores the saved values. The disclosure
-section is reserved for future content. A shared `GridForm` above the list saves
+section is reserved for future content. Each card has a crown to toggle its favorite
+flag directly; the Favorites filter applies before pagination and remains available
+even when no favorites match. A shared `GridForm` above the list saves
 new grids with the Enregistrer button. Successful creation refreshes the list and
 clears the form; a failed request preserves the entered numbers for retry.
 
@@ -100,9 +103,12 @@ most recent matching copy; other copies and dated play snapshots are preserved.
 
 Cookie-authenticated endpoints use the session owner, including for admins:
 
-- `GET /users/me/grids?limit=20&offset=0` returns `{ items, hasMore }` (maximum
+- `GET /users/me/grids?limit=20&offset=0` accepts optional `isFavorite=true` and returns `{ items, hasMore }` (maximum
   limit: 100).
 - `POST /users/me/grids` saves `{ name?, numbers, stars, isFavorite?, isPlayed? }`.
+  Each user may save at most 50 grids across all flags and copies. Concurrent
+  creations are serialized per owner; exceeding the limit returns 409 with
+  `code: "GRID_LIMIT_REACHED"`. Editing stays available; removal frees a slot.
 - `POST /users/me/grids/lookup` reads the most recent matching saved grid for
   `{ numbers, stars }`, returning `{ item }` or `{ item: null }`.
 - `DELETE /users/me/grids/:id` removes an owned saved grid and returns 204.

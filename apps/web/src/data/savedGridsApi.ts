@@ -15,6 +15,7 @@ const lookupSchema = z.object({ item: savedGridSchema.nullable() });
 export type SavedGrid = z.infer<typeof savedGridSchema>;
 export type SavedGridsPage = z.infer<typeof pageSchema>;
 export interface SavedGridUpdate extends Grid { name: string | null; isFavorite: boolean; isPlayed: boolean }
+export type SavedGridPatch = Partial<SavedGridUpdate>;
 type ApiFetch = AuthContextValue['apiFetch'];
 
 export const findSavedGrid = async (apiFetch: ApiFetch, grid: Grid, signal: AbortSignal): Promise<SavedGrid | null> => {
@@ -32,8 +33,8 @@ export const deleteSavedGrid = async (apiFetch: ApiFetch, id: string): Promise<v
   if (!response.ok && response.status !== 404) throw new Error('La grille n’a pas pu être retirée. Veuillez réessayer.');
 };
 
-export const loadSavedGrids = async (apiFetch: ApiFetch, offset: number, signal: AbortSignal): Promise<SavedGridsPage> => {
-  const response = await apiFetch(`/users/me/grids?limit=20&offset=${offset}`, { signal });
+export const loadSavedGrids = async (apiFetch: ApiFetch, offset: number, signal: AbortSignal, favoritesOnly = false): Promise<SavedGridsPage> => {
+  const response = await apiFetch(`/users/me/grids?limit=20&offset=${offset}${favoritesOnly ? '&isFavorite=true' : ''}`, { signal });
   if (!response.ok) throw new Error('Impossible de charger vos grilles enregistrées.');
   const raw: unknown = await response.json();
   return pageSchema.parse(raw);
@@ -42,11 +43,19 @@ export const createSavedGrid = async (apiFetch: ApiFetch, grid: Grid): Promise<S
   const response = await apiFetch('/users/me/grids', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(parseGrid(grid)),
   });
-  if (!response.ok) throw new Error('La grille n’a pas pu être enregistrée. Veuillez réessayer.');
+  if (!response.ok) {
+    if (response.status === 409) {
+      const error: unknown = await response.json();
+      if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'GRID_LIMIT_REACHED') {
+        throw new Error('Vous avez atteint la limite de 50 grilles enregistrées. Retirez une grille pour en ajouter une nouvelle.');
+      }
+    }
+    throw new Error('La grille n’a pas pu être enregistrée. Veuillez réessayer.');
+  }
   const raw: unknown = await response.json();
   return savedGridSchema.parse(raw);
 };
-export const updateSavedGrid = async (apiFetch: ApiFetch, id: string, input: SavedGridUpdate): Promise<SavedGrid> => {
+export const updateSavedGrid = async (apiFetch: ApiFetch, id: string, input: SavedGridPatch): Promise<SavedGrid> => {
   const response = await apiFetch(`/users/me/grids/${id}`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
   });

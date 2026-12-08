@@ -62,7 +62,7 @@ test('matches the Essential mockup and the Geometry page width, with working too
   const layout = await item.evaluate((element) => {
     const balls = element.querySelector('[data-testid="saved-grid-numbers"]')!.getBoundingClientRect();
     const scores = element.querySelector('[data-testid="saved-grid-scores"]')!.getBoundingClientRect();
-    const meta = Array.from(element.querySelector('[data-testid="saved-grid-meta"]')!.children).map((child) => { const box = child.getBoundingClientRect(); return { center: box.y + box.height / 2 }; });
+    const meta = Array.from(element.querySelector('[data-testid="saved-grid-meta"]')!.children).map((child) => { const box = child.getBoundingClientRect(); return { center: box.y + box.height / 2, x: box.x, right: box.right, width: box.width, tag: child.tagName }; });
     return { gap: scores.x - balls.right, ballsHeight: balls.height, scoresHeight: scores.height, meta };
   });
   expect(layout.gap).toBe(50); expect(layout.ballsHeight).toBeGreaterThanOrEqual(layout.scoresHeight);
@@ -74,6 +74,16 @@ test('matches the Essential mockup and the Geometry page width, with working too
   expect(scoreBubble.circleWidth).toBe(scoreBubble.meterWidth);
   expect(scoreBubble.centerOffset).toBeLessThan(1);
   expect(layout.meta[0].center).toBeCloseTo(layout.meta[1].center, 0); expect(layout.meta[1].center).toBeCloseTo(layout.meta[2].center, 0);
+  expect(layout.meta.map((child) => child.tag)).toEqual(['TIME', 'INPUT', 'BUTTON']);
+  expect(layout.meta[1].width).toBeGreaterThanOrEqual(150);
+  expect(layout.meta[1].x - layout.meta[0].right).toBe(32);
+  expect(layout.meta[2].x - layout.meta[1].right).toBe(32);
+  const crownPosition = await item.evaluate((element) => {
+    const card = element.getBoundingClientRect();
+    const crown = element.querySelector('[data-testid="saved-grid-favorite-toggle"]')!.getBoundingClientRect();
+    return { top: crown.top - card.top, right: card.right - crown.right };
+  });
+  expect(crownPosition).toEqual({ top: 18, right: 18 });
   await expect(item.getByTestId('saved-grid-save')).toHaveCount(0);
   await item.getByTestId('saved-grid-score-structure').click();
   await expect(page.getByRole('tooltip')).toContainText('ne mesure pas les chances de gagner');
@@ -154,7 +164,7 @@ test('adds a grid with GridForm and the Enregistrer button on its right', async 
   for (const [index, value] of fixtureGrid.stars.entries()) await form.getByTestId(`star-input-${index}`).fill(String(value));
   await button.click();
   await expect(page.getByTestId('saved-grid-item')).toHaveCount(1);
-  await expect(page.getByRole('status')).toHaveText('Grille enregistrée.');
+  await expect(page.getByRole('status').filter({ hasText: 'Grille enregistrée.' })).toBeVisible();
   await expect(form.getByTestId('number-input-0')).toHaveValue('');
   await expect(form.getByTestId('star-input-0')).toHaveValue('');
   await page.reload();
@@ -210,4 +220,38 @@ test('clover adds and removes the current GridForm selection and stays synchroni
   expect(removals).toBe(1);
   await page.getByRole('link', { name: 'Mes grilles', exact: true }).click();
   await expect(page.getByTestId('saved-grids-empty')).toBeVisible();
+});
+
+test('crowns persist favorites and the filter can be cleared after its last match is removed', async ({ page }) => {
+  let items = [{ ...fixtureGrid }, { ...fixtureGrid, id: '55555555-5555-4555-8555-555555555555', name: 'Autre grille', isFavorite: true }];
+  await page.route('**/api/auth/session', (route) => route.fulfill({ json: { id: 'my-grids-user', email: 'alice@example.test', name: 'Alice', isAdmin: false } }));
+  await page.route('**/api/users/me/grids**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/lookup')) return route.fulfill({ json: { item: null } });
+    if (route.request().method() === 'PATCH') {
+      const saved = items.find((item) => url.pathname.endsWith(item.id))!;
+      expect(route.request().postDataJSON()).toEqual({ isFavorite: !saved.isFavorite });
+      const updated = { ...saved, isFavorite: !saved.isFavorite, updatedAt: new Date().toISOString() };
+      items = [updated, ...items.filter((item) => item.id !== saved.id)];
+      return route.fulfill({ json: updated });
+    }
+    return route.fulfill({ json: { items: url.searchParams.get('isFavorite') === 'true' ? items.filter((item) => item.isFavorite) : items, hasMore: false } });
+  });
+  await page.goto('/mes-grilles');
+  const filter = page.getByTestId('saved-grids-favorites-filter');
+  await expect(page.getByTestId('saved-grid-item')).toHaveCount(2);
+  await page.getByTestId('saved-grid-favorite-toggle').first().click();
+  await expect(page.getByTestId('saved-grid-favorite-toggle').first()).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByTestId('saved-grid-favorite-toggle').first()).toHaveAttribute('aria-pressed', 'true');
+  await filter.click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('saved-grid-favorite-toggle').first().click();
+  await expect(page.getByTestId('saved-grid-item')).toHaveCount(1);
+  await page.getByTestId('saved-grid-favorite-toggle').click();
+  await expect(page.getByTestId('saved-grids-empty')).toHaveText('Aucune grille favorite.');
+  await page.setViewportSize({ width: 320, height: 812 });
+  await filter.click();
+  await expect(page.getByTestId('saved-grid-item')).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

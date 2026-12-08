@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import { gridSchema } from '@izeetok/analysis/grid/Grid';
-import type { SavedGrid, SavedGridUpdate } from '../../data/savedGridsApi.ts';
+import type { SavedGrid, SavedGridPatch } from '../../data/savedGridsApi.ts';
 import { SessionChangedError, SessionExpiredError } from '../auth/authClient.ts';
 
 const draftOf = (grid: SavedGrid) => ({
   name: grid.name ?? '', numbers: grid.numbers.map(String), stars: grid.stars.map(String),
   isFavorite: grid.isFavorite, isPlayed: grid.isPlayed,
 });
-export const useSavedGridItem = (grid: SavedGrid, save: (id: string, input: SavedGridUpdate) => Promise<void>) => {
+export const useSavedGridItem = (grid: SavedGrid, save: (id: string, input: SavedGridPatch) => Promise<void>) => {
   const [draft, setDraft] = useState(() => draftOf(grid));
   const [isEditing, setEditing] = useState(false);
   const [isOpen, setOpen] = useState(false);
@@ -36,5 +36,15 @@ export const useSavedGridItem = (grid: SavedGrid, save: (id: string, input: Save
       }
     } finally { sending.current = false; }
   };
-  return { draft, setDraft, isEditing, isOpen, toggle: () => setOpen((open) => !open), titleRef, edit, cancel, submit, error };
+  const toggleFavorite = async () => {
+    if (sending.current || isEditing) return;
+    sending.current = true; setError('');
+    try { await save(grid.id, { isFavorite: !grid.isFavorite }); }
+    catch (cause) {
+      if (!(cause instanceof SessionChangedError || cause instanceof SessionExpiredError)) {
+        setError(cause instanceof Error ? cause.message : 'Modification du favori impossible. Veuillez réessayer.');
+      }
+    } finally { sending.current = false; }
+  };
+  return { toggleFavorite, draft, setDraft, isEditing, isOpen, toggle: () => setOpen((open) => !open), titleRef, edit, cancel, submit, error };
 };
