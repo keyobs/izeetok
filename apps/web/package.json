@@ -18,9 +18,10 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@izeetok/analysis": "workspace:*",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@izeetok/analysis": "workspace:*",
+    "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "^9.7.0",
