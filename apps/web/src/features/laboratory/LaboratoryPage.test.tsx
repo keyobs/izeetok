@@ -33,6 +33,10 @@ describe('LaboratoryPage', { timeout: 30000 }, () => {
     await user.click(screen.getByTestId('run-experiment-button'));
 
     await waitFor(() => expect(screen.getByTestId('current-test-panel')).toBeInTheDocument(), { timeout: 10000 });
+    // The panel opens on Propositions.
+    expect(screen.getByTestId('panel-proposals')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('tab-draws'));
     expect(screen.getByTestId('panel-draws')).toBeInTheDocument();
     expect(screen.getAllByTestId('draw-row').length).toBeGreaterThan(0);
     expect(screen.getAllByTestId('draw-row').length).toBeLessThanOrEqual(20);

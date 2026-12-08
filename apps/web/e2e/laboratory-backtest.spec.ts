@@ -14,6 +14,7 @@ test('construire une stratégie -> lancer le backtest -> voir les résultats', a
 
   const panel = page.getByTestId('current-test-panel');
   await expect(panel).toBeVisible({ timeout: 15000 });
+  await panel.getByTestId('tab-draws').click();
   const firstDraw = panel.getByTestId('draw-row').first();
   await expect(firstDraw).toBeVisible();
   for (const axis of ['structure', 'originality', 'temporal', 'confidence']) {
