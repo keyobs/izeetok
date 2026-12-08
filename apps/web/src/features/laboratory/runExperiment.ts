@@ -1,5 +1,9 @@
 import type { Draw } from '@izeetok/analysis/draw/Draw';
+import { prepareHistory } from '@izeetok/analysis/draw/prepareHistory';
+import type { EvaluationScores } from '@izeetok/analysis/scoring/evaluateGrid';
+import { evaluatePreparedGrid } from '@izeetok/analysis/scoring/evaluateGrid';
 import type { Grid } from '@izeetok/analysis/grid/Grid';
+import { gridKey } from '@izeetok/analysis/grid/gridKey';
 import type { FeatureVector } from '@izeetok/analysis/features/FeatureExtractor';
 import { extractFeatures } from '@izeetok/analysis/features/FeatureExtractor';
 import type { GeometryDescriptor } from '@izeetok/analysis/geometry/GeometryDescriptor';
@@ -28,6 +32,7 @@ export interface EvaluatedGrid {
   features: FeatureVector;
   geometry: GeometryDescriptor;
   score?: number;
+  scores: EvaluationScores;
 }
 
 export interface ExperimentResult {
@@ -99,13 +104,20 @@ export const runExperiment = (config: RunExperimentConfig): Experiment => {
     strategy.seed,
   );
 
-  const generatedGrids: EvaluatedGrid[] = testResult.steps.map((step) => ({
-    grid: step.proposedGrid,
-    date: step.date,
-    features: extractFeatures(step.proposedGrid),
-    geometry: buildGeometryDescriptor(step.proposedGrid),
-    score: step.matchedNumbers,
-  }));
+  const descriptors = new Map(draws.map((draw) => [gridKey(draw)!, buildGeometryDescriptor(draw)]));
+  const generatedGrids: EvaluatedGrid[] = testResult.steps.map((step) => {
+    const geometry = buildGeometryDescriptor(step.proposedGrid);
+    // Scores use only the history available before the proposed draw date.
+    const history = prepareHistory(draws.filter((draw) => draw.date < step.date), descriptors);
+    return {
+      grid: step.proposedGrid,
+      date: step.date,
+      features: extractFeatures(step.proposedGrid),
+      geometry,
+      score: step.matchedNumbers,
+      scores: evaluatePreparedGrid(step.proposedGrid, history, geometry),
+    };
+  });
 
   const referenceDate = latestDrawDate(draws);
   const windowComparisons: WindowComparison[] = windows.map((window) => ({
