@@ -11,10 +11,11 @@ const row = (day: number): BacktestDrawRow => ({
   actual: { numbers: [1, 2, 30, 40, 50], stars: [2, 9] },
   matchedNumbers: 2,
   matchedStars: 1,
+  scores: { structure: 62, originality: 48, temporal: 71, confidence: 55 },
 });
 
 const testWith = (rows: BacktestDrawRow[]): CurrentTest => ({
-  version: 1,
+  version: 2,
   createdAt: '2026-12-08T10:00:00.000Z',
   params: {
     strategyName: 'Ma stratégie',
@@ -47,6 +48,10 @@ describe('BacktestDraws', () => {
     expect(within(drawRow).getByText('2/5 · 1★')).toBeInTheDocument();
     expect(within(drawRow).getByText('Proposée')).toBeInTheDocument();
     expect(within(drawRow).getByText('Sortie')).toBeInTheDocument();
+    expect(within(drawRow).getByTestId('draw-score-structure')).toHaveTextContent('62');
+    expect(within(drawRow).getByTestId('draw-score-originality')).toHaveTextContent('48');
+    expect(within(drawRow).getByTestId('draw-score-temporal')).toHaveTextContent('71');
+    expect(within(drawRow).getByTestId('draw-score-confidence')).toHaveTextContent('55');
   });
 
   it('explains an empty test period', () => {

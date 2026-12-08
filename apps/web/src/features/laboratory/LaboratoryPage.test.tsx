@@ -5,7 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
 import LaboratoryPage from './LaboratoryPage.tsx';
 
-describe('LaboratoryPage', () => {
+// Every run computes descriptive scores for each backtested grid, which is
+// slow under a full parallel test run.
+describe('LaboratoryPage', { timeout: 30000 }, () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     sessionStorage.clear();
@@ -42,7 +44,7 @@ describe('LaboratoryPage', () => {
     await user.click(screen.getByTestId('reset-test-button'));
     expect(screen.queryByTestId('current-test-panel')).not.toBeInTheDocument();
     expect(screen.getByTestId('run-experiment-button')).toBeEnabled();
-  }, 20000);
+  });
 
   it('shows the three sections and disables every Play button once the test has run', async () => {
     vi.stubGlobal('fetch', createAnalysisFetch());
@@ -67,7 +69,7 @@ describe('LaboratoryPage', () => {
 
     await user.click(screen.getByTestId('rule-toggle-above-31'));
     for (const testId of playButtons) expect(screen.getByTestId(testId)).toBeEnabled();
-  }, 20000);
+  });
 
   it('caps the strategy name at 140 characters', () => {
     vi.stubGlobal('fetch', createAnalysisFetch());

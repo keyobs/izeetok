@@ -47,6 +47,19 @@ describe('buildCurrentTest', () => {
     }
   });
 
+  it('keeps the descriptive scores of each proposed grid', () => {
+    const byDate = new Map(experiment.results.generatedGrids.map((generated) => [generated.date, generated.scores]));
+    for (const row of test.draws) {
+      const scores = byDate.get(row.date);
+      expect(row.scores).toEqual({
+        structure: scores?.structure.value,
+        originality: scores?.originality.value,
+        temporal: scores?.temporal.value,
+        confidence: scores?.confidence.value,
+      });
+    }
+  });
+
   it('matches the backtest metrics and freezes the params', () => {
     expect(test.meanMatchedNumbers).toBe(experiment.results.metrics.meanMatchedNumbers);
     const meanFromRows = test.draws.reduce((sum, row) => sum + row.matchedNumbers, 0) / test.draws.length;
