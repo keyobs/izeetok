@@ -42,17 +42,13 @@ describe('BacktestDraws', () => {
     expect(screen.getByTestId('mean-matched-numbers')).toHaveTextContent('0.50 numéro(s) en commun');
   });
 
-  it('shows the score and both grids for a draw', () => {
+  it('shows the match count and both grids for a draw', () => {
     renderWithProviders(<BacktestDraws currentTest={testWith([row(3)])} />);
 
     const drawRow = screen.getByTestId('draw-row');
     expect(within(drawRow).getByText('2/5 · 1★')).toBeInTheDocument();
     expect(within(drawRow).getByText('Proposée')).toBeInTheDocument();
     expect(within(drawRow).getByText('Sortie')).toBeInTheDocument();
-    expect(within(drawRow).getByTestId('draw-score-structure')).toHaveTextContent('62');
-    expect(within(drawRow).getByTestId('draw-score-originality')).toHaveTextContent('48');
-    expect(within(drawRow).getByTestId('draw-score-temporal')).toHaveTextContent('71');
-    expect(within(drawRow).getByTestId('draw-score-confidence')).toHaveTextContent('55');
   });
 
   it('explains an empty test period', () => {
