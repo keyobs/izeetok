@@ -113,3 +113,48 @@
   background: var(--accent-confidence);
   color: var(--bg);
 }
+
+.scoresHint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.help {
+  color: var(--accent-temporal);
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-left: 60px;
+}
+
+.score {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--score-accent) 14%, transparent);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+
+  strong {
+    color: var(--score-accent);
+  }
+}
+
+.structure {
+  --score-accent: var(--accent-structure);
+}
+
+.originality {
+  --score-accent: var(--accent-originality);
+}
+
+.temporal {
+  --score-accent: var(--accent-temporal);
+}
+
+.confidence {
+  --score-accent: var(--accent-confidence);
+}

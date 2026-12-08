@@ -14,7 +14,7 @@ export const CURRENT_TEST_STORAGE_KEY = 'izeetok.laboratory.currentTest';
 
 // Bump when the shape changes: an older stored test is then ignored instead
 // of breaking the page.
-const CURRENT_TEST_VERSION = 1;
+const CURRENT_TEST_VERSION = 2;
 
 const ruleConfigSchema = z.object({
   enabled: z.boolean(),
@@ -35,6 +35,8 @@ const gridSchema = z.object({
   numbers: z.array(z.number().int()),
   stars: z.array(z.number().int()),
 });
+
+const scoreValueSchema = z.number().min(0).max(100);
 
 const currentTestSchema = z.object({
   version: z.literal(CURRENT_TEST_VERSION),
@@ -58,6 +60,14 @@ const currentTestSchema = z.object({
       actual: gridSchema,
       matchedNumbers: z.number().int(),
       matchedStars: z.number().int(),
+      // Descriptive scores of the proposed grid, out of 100, computed with
+      // the draws strictly before that date.
+      scores: z.object({
+        structure: scoreValueSchema,
+        originality: scoreValueSchema,
+        temporal: scoreValueSchema,
+        confidence: scoreValueSchema,
+      }),
     }),
   ),
 });
@@ -86,6 +96,12 @@ export const buildCurrentTest = (experiment: Experiment, draws: Draw[], params: 
         actual: { numbers: [...actual.numbers], stars: [...actual.stars] },
         matchedNumbers: countCommon(evaluated.grid.numbers, actual.numbers),
         matchedStars: countCommon(evaluated.grid.stars, actual.stars),
+        scores: {
+          structure: evaluated.scores.structure.value,
+          originality: evaluated.scores.originality.value,
+          temporal: evaluated.scores.temporal.value,
+          confidence: evaluated.scores.confidence.value,
+        },
       },
     ];
   });
