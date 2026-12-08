@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useLaboratoryPage } from './useLaboratoryPage.ts';
+import { CURRENT_TEST_STORAGE_KEY } from './currentTest.ts';
 
 const wrapper = ({ children }: { children: ReactNode }) => {
   const queryClient = new QueryClient();
@@ -13,9 +14,10 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 describe('useLaboratoryPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    sessionStorage.clear();
   });
 
-  it('runs an experiment and selects it', async () => {
+  it('runs a test, keeps it as the current test and stores it for the session', async () => {
     vi.stubGlobal('fetch', createAnalysisFetch());
 
     const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
@@ -26,8 +28,72 @@ describe('useLaboratoryPage', () => {
       result.current.onRunExperiment();
     });
 
-    expect(result.current.experiments).toHaveLength(1);
-    expect(result.current.selectedExperiment?.id).toBe(result.current.experiments[0].id);
+    expect(result.current.currentTest?.params.strategyName).toBe('Ma stratégie');
+    expect(result.current.currentTest?.draws.length).toBeGreaterThan(0);
+    expect(sessionStorage.getItem(CURRENT_TEST_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it('starts without a current test when nothing is stored', () => {
+    const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
+
+    expect(result.current.currentTest).toBeNull();
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('restores the stored test and pre-fills the form with its params', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch());
+    const first = renderHook(() => useLaboratoryPage(), { wrapper });
+    await waitFor(() => expect(first.result.current.isHistoryLoading).toBe(false));
+    act(() => {
+      first.result.current.setStrategyName('Retardataires');
+      first.result.current.onSeedChange('123');
+      first.result.current.updateRule('number-frequency', { weight: '-40' });
+      first.result.current.toggleWindow(3);
+    });
+    act(() => {
+      first.result.current.onRunExperiment();
+    });
+    first.unmount();
+
+    // A reload: a fresh hook reads what the previous page stored.
+    const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
+
+    expect(result.current.currentTest?.params.seed).toBe(123);
+    expect(result.current.strategyName).toBe('Retardataires');
+    expect(result.current.seed).toBe('123');
+    expect(result.current.rulesState['number-frequency'].weight).toBe('-40');
+    expect(result.current.selectedWindows).toEqual(['all', 3]);
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('ignores a corrupted or outdated stored test', () => {
+    sessionStorage.setItem(CURRENT_TEST_STORAGE_KEY, JSON.stringify({ version: 0, anything: true }));
+
+    const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
+
+    expect(result.current.currentTest).toBeNull();
+    expect(result.current.strategyName).toBe('Ma stratégie');
+  });
+
+  it('resets the current test but keeps the form values', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch());
+    const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
+    await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
+    act(() => {
+      result.current.onSeedChange('77');
+    });
+    act(() => {
+      result.current.onRunExperiment();
+    });
+
+    act(() => {
+      result.current.onResetTest();
+    });
+
+    expect(result.current.currentTest).toBeNull();
+    expect(sessionStorage.getItem(CURRENT_TEST_STORAGE_KEY)).toBeNull();
+    expect(result.current.isDirty).toBe(true);
+    expect(result.current.seed).toBe('77');
   });
 
   it('toggles a temporal window and computes the test percentage', () => {
@@ -86,7 +152,7 @@ describe('useLaboratoryPage', () => {
     expect(result.current.rulesState['number-frequency'].weight).toBe('100');
     expect(result.current.rulesState['sum-range']).toMatchObject({ min: '15', max: '240' });
     expect(result.current.rulesState['parity-target'].oddCount).toBe('5');
-    expect(result.current.experiments[0].seed).toBe(999999);
+    expect(result.current.currentTest?.params.seed).toBe(999999);
   });
 
   it('marks the test as dirty until it runs, then again on any setting change but the name', async () => {
