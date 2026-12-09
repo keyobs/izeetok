@@ -95,7 +95,7 @@ const PrimeView = ({
         </div>
       </div>
 
-      {currentTest && <CurrentTestPanel currentTest={currentTest} onReset={onResetTest} />}
+      {currentTest && <CurrentTestPanel currentTest={currentTest} isRunning={isRunning} onReset={onResetTest} />}
     </div>
   );
 };

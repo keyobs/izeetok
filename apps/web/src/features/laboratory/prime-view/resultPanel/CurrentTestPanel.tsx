@@ -5,22 +5,33 @@ import Tabs from '@mui/material/Tabs';
 import Tooltip from '@mui/material/Tooltip';
 import RestartAltRounded from '@mui/icons-material/RestartAltRounded';
 import type { CurrentTest } from '../../core/currentTest.ts';
+import { useMinimumDuration } from '../../../../hooks/useMinimumDuration.ts';
+import CircularProgress from '../../../../components/feedbacks/CircularProgress/CircularProgress.tsx';
 import BacktestDraws from './backTest/BacktestDraws.tsx';
 import ProposalsList from './proposals/ProposalsList.tsx';
 import TestRecap from './testResume/TestRecap.tsx';
 
 interface CurrentTestPanelProps {
   currentTest: CurrentTest;
+  // A new test is computing; the panel keeps showing the previous one meanwhile.
+  isRunning: boolean;
   onReset: () => void;
 }
 
 type PanelTab = 'test' | 'draws' | 'proposals';
 
-const CurrentTestPanel = ({ currentTest, onReset }: CurrentTestPanelProps) => {
+// Even a fast computation shows its progress long enough to be noticed.
+const MIN_UPDATE_DURATION_MS = 2000;
+
+const CurrentTestPanel = ({ currentTest, isRunning, onReset }: CurrentTestPanelProps) => {
   const [tab, setTab] = useState<PanelTab>('proposals');
+  const isUpdating = useMinimumDuration(isRunning, MIN_UPDATE_DURATION_MS);
+  // The test on screen: a new result waits under the progress until it ends.
+  const [shownTest, setShownTest] = useState(currentTest);
+  if (!isUpdating && shownTest !== currentTest) setShownTest(currentTest);
 
   return (
-    <aside className={styles.panel} aria-label="Test en cours" data-testid="current-test-panel">
+    <aside className={styles.panel} aria-label="Test en cours" aria-busy={isUpdating} data-testid="current-test-panel">
       <div className={styles.head}>
         <Tabs
           value={tab}
@@ -55,21 +66,24 @@ const CurrentTestPanel = ({ currentTest, onReset }: CurrentTestPanelProps) => {
         </Tooltip>
       </div>
 
-      {tab === 'test' && (
-        <div role="tabpanel" id="panel-test" aria-labelledby="tab-test" data-testid="panel-test">
-          <TestRecap params={currentTest.params} />
-        </div>
-      )}
-      {tab === 'draws' && (
-        <div role="tabpanel" id="panel-draws" aria-labelledby="tab-draws" data-testid="panel-draws">
-          <BacktestDraws currentTest={currentTest} />
-        </div>
-      )}
-      {tab === 'proposals' && (
-        <div role="tabpanel" id="panel-proposals" aria-labelledby="tab-proposals" data-testid="panel-proposals">
-          <ProposalsList proposals={currentTest.proposals} />
-        </div>
-      )}
+      <div className={styles.body}>
+        {tab === 'test' && (
+          <div role="tabpanel" id="panel-test" aria-labelledby="tab-test" data-testid="panel-test">
+            <TestRecap params={shownTest.params} />
+          </div>
+        )}
+        {tab === 'draws' && (
+          <div role="tabpanel" id="panel-draws" aria-labelledby="tab-draws" data-testid="panel-draws">
+            <BacktestDraws currentTest={shownTest} />
+          </div>
+        )}
+        {tab === 'proposals' && (
+          <div role="tabpanel" id="panel-proposals" aria-labelledby="tab-proposals" data-testid="panel-proposals">
+            <ProposalsList proposals={shownTest.proposals} />
+          </div>
+        )}
+        {isUpdating && <CircularProgress label="Mise à jour du test" testId="current-test-progress" />}
+      </div>
     </aside>
   );
 };
