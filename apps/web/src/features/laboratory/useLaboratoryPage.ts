@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useDraws } from '../../hooks/useDraws.ts';
 import {
@@ -9,13 +9,12 @@ import {
   parseClampedInt,
 } from './core/strategyFormRules.ts';
 import type { RulesState } from './core/strategyFormRules.ts';
-import { runExperiment } from './core/runExperiment.ts';
 import type { TemporalWindow } from '@izeetok/analysis/scoring/TemporalWindow';
 import type { Strategy } from '../../analysis/strategy/Strategy.ts';
-import { proposeGrids } from '../../analysis/strategy/proposeGrids.ts';
 import { readSessionJSON, removeSessionItem, writeSessionJSON } from '../../utils/sessionStorage.ts';
-import { CURRENT_TEST_STORAGE_KEY, PROPOSAL_COUNT_MAX, buildCurrentTest, parseCurrentTest } from './core/currentTest.ts';
-import type { CurrentTest } from './core/currentTest.ts';
+import { CURRENT_TEST_STORAGE_KEY, parseCurrentTest } from './core/currentTest.ts';
+import type { CurrentTest, CurrentTestParams } from './core/currentTest.ts';
+import { runLaboratoryTest } from './core/runLaboratoryTest.ts';
 
 const DEFAULT_MONTE_CARLO_SAMPLES = '200';
 const DEFAULT_WINDOW: TemporalWindow = 3;
@@ -54,6 +53,10 @@ export interface LaboratoryPageViewModel {
   // on changes (seed, rules, test settings) - but not the strategy name,
   // which doesn't change the outcome.
   isDirty: boolean;
+  // True while a test computes in its worker.
+  isRunning: boolean;
+  // Why the last run failed, until the next run or reset.
+  runError: string | null;
   onRunExperiment: () => void;
   // Forgets the current test (side panel included) but keeps the form as is.
   onResetTest: () => void;
@@ -75,6 +78,12 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
   );
   const [currentTest, setCurrentTest] = useState<CurrentTest | null>(storedTest);
   const [isDirty, setIsDirty] = useState(storedTest === null);
+  const [isRunning, setIsRunning] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
+  // The run in progress, aborted when a new one starts, on reset and on unmount.
+  const runRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => runRef.current?.abort(), []);
 
   const markingDirty =
     <T>(setter: (value: T) => void) =>
@@ -125,16 +134,7 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
       seed: clampedSeed,
     };
 
-    const experiment = runExperiment({
-      strategy,
-      draws,
-      trainRatio: clampedTrainPercent / 100,
-      validationRatio: clampedValidationPercent / 100,
-      windows: [selectedWindow],
-      monteCarloSampleCount: clampedMonteCarloSampleCount,
-    });
-
-    const params = {
+    const params: CurrentTestParams = {
       strategyName,
       seed: clampedSeed,
       rulesState: clampedRulesState,
@@ -143,15 +143,36 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
       windows: [selectedWindow],
       monteCarloSampleCount: clampedMonteCarloSampleCount,
     };
-    // Grids to play use the whole history: the next draw is the one to come.
-    const proposals = proposeGrids(strategy, draws, PROPOSAL_COUNT_MAX);
-    const test = buildCurrentTest(experiment, draws, params, proposals);
-    writeSessionJSON(CURRENT_TEST_STORAGE_KEY, test);
-    setCurrentTest(test);
+
+    runRef.current?.abort();
+    const run = new AbortController();
+    runRef.current = run;
+    setIsRunning(true);
+    setRunError(null);
+    // Clean as of now: any setting changed while the test computes marks the
+    // result dirty again as soon as it shows.
     setIsDirty(false);
+
+    runLaboratoryTest({ strategy, draws, params }, run.signal).then(
+      (test) => {
+        if (run.signal.aborted) return;
+        writeSessionJSON(CURRENT_TEST_STORAGE_KEY, test);
+        setCurrentTest(test);
+        setIsRunning(false);
+      },
+      (error: unknown) => {
+        if (run.signal.aborted) return;
+        setRunError(error instanceof Error ? error.message : 'Impossible de calculer le test');
+        setIsRunning(false);
+        setIsDirty(true);
+      },
+    );
   };
 
   const onResetTest = () => {
+    runRef.current?.abort();
+    setIsRunning(false);
+    setRunError(null);
     removeSessionItem(CURRENT_TEST_STORAGE_KEY);
     setCurrentTest(null);
     setIsDirty(true);
@@ -179,6 +200,8 @@ export const useLaboratoryPage = (): LaboratoryPageViewModel => {
     onMonteCarloSampleCountChange: markingDirty(setMonteCarloSampleCount),
     currentTest,
     isDirty,
+    isRunning,
+    runError,
     onRunExperiment,
     onResetTest,
   };

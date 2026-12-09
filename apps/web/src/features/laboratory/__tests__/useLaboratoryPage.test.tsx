@@ -1,10 +1,17 @@
 import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useLaboratoryPage } from '../useLaboratoryPage.ts';
 import { CURRENT_TEST_STORAGE_KEY } from '../core/currentTest.ts';
+import { computeCurrentTest } from '../core/computeCurrentTest.ts';
+import type { CurrentTestRequest } from '../core/computeCurrentTest.ts';
+
+// jsdom has no Worker: compute in-process; the real worker is exercised by the
+// browser tests.
+const { runLaboratoryTest } = vi.hoisted(() => ({ runLaboratoryTest: vi.fn() }));
+vi.mock('../core/runLaboratoryTest.ts', () => ({ runLaboratoryTest }));
 
 const wrapper = ({ children }: { children: ReactNode }) => {
   const queryClient = new QueryClient();
@@ -12,6 +19,10 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 };
 
 describe('useLaboratoryPage', () => {
+  beforeEach(() => {
+    runLaboratoryTest.mockImplementation(async (request: CurrentTestRequest) => computeCurrentTest(request));
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     sessionStorage.clear();
@@ -27,7 +38,10 @@ describe('useLaboratoryPage', () => {
     act(() => {
       result.current.onRunExperiment();
     });
+    expect(result.current.isRunning).toBe(true);
 
+    await waitFor(() => expect(result.current.currentTest).not.toBeNull());
+    expect(result.current.isRunning).toBe(false);
     expect(result.current.currentTest?.params.strategyName).toBe('Ma stratégie');
     expect(result.current.currentTest?.draws.length).toBeGreaterThan(0);
     expect(sessionStorage.getItem(CURRENT_TEST_STORAGE_KEY)).not.toBeNull();
@@ -53,6 +67,7 @@ describe('useLaboratoryPage', () => {
     act(() => {
       first.result.current.onRunExperiment();
     });
+    await waitFor(() => expect(first.result.current.currentTest).not.toBeNull());
     first.unmount();
 
     // A reload: a fresh hook reads what the previous page stored.
@@ -85,6 +100,7 @@ describe('useLaboratoryPage', () => {
     act(() => {
       result.current.onRunExperiment();
     });
+    await waitFor(() => expect(result.current.currentTest).not.toBeNull());
 
     act(() => {
       result.current.onResetTest();
@@ -152,7 +168,7 @@ describe('useLaboratoryPage', () => {
     expect(result.current.rulesState['number-frequency'].weight).toBe('100');
     expect(result.current.rulesState['sum-range']).toMatchObject({ min: '15', max: '240' });
     expect(result.current.rulesState['parity-target'].oddCount).toBe('5');
-    expect(result.current.currentTest?.params.seed).toBe(999999);
+    await waitFor(() => expect(result.current.currentTest?.params.seed).toBe(999999));
   });
 
   it('marks the test as dirty until it runs, then again on any setting change but the name', async () => {
@@ -170,6 +186,7 @@ describe('useLaboratoryPage', () => {
       result.current.onRunExperiment();
     });
     expect(result.current.isDirty).toBe(false);
+    await waitFor(() => expect(result.current.isRunning).toBe(false));
 
     act(() => {
       result.current.setStrategyName('Autre nom');
@@ -190,9 +207,68 @@ describe('useLaboratoryPage', () => {
         result.current.onRunExperiment();
       });
       expect(result.current.isDirty).toBe(false);
+      await waitFor(() => expect(result.current.isRunning).toBe(false));
       act(change);
       expect(result.current.isDirty).toBe(true);
     }
+  });
+
+  it('reports a failed run and lets it run again', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch());
+    runLaboratoryTest.mockRejectedValueOnce(new Error('Impossible de calculer le test'));
+    const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
+    await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
+
+    act(() => {
+      result.current.onRunExperiment();
+    });
+
+    await waitFor(() => expect(result.current.runError).toBe('Impossible de calculer le test'));
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.isDirty).toBe(true);
+    expect(result.current.currentTest).toBeNull();
+
+    act(() => {
+      result.current.onRunExperiment();
+    });
+    expect(result.current.runError).toBeNull();
+    await waitFor(() => expect(result.current.currentTest).not.toBeNull());
+  });
+
+  it('marks the result dirty when a setting changes while the test computes', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch());
+    const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
+    await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
+
+    act(() => {
+      result.current.onRunExperiment();
+      result.current.onSeedChange('7');
+    });
+
+    await waitFor(() => expect(result.current.currentTest).not.toBeNull());
+    expect(result.current.currentTest?.params.seed).toBe(42);
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('cancels the run in progress on reset', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch());
+    let signal: AbortSignal | undefined;
+    runLaboratoryTest.mockImplementationOnce((_request: CurrentTestRequest, runSignal: AbortSignal) => {
+      signal = runSignal;
+      return new Promise(() => {});
+    });
+    const { result } = renderHook(() => useLaboratoryPage(), { wrapper });
+    await waitFor(() => expect(result.current.isHistoryLoading).toBe(false));
+
+    act(() => {
+      result.current.onRunExperiment();
+    });
+    act(() => {
+      result.current.onResetTest();
+    });
+
+    expect(signal?.aborted).toBe(true);
+    expect(result.current.isRunning).toBe(false);
   });
 
   it('rolls a seed within bounds', () => {

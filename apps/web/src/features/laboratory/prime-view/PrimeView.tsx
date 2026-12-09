@@ -1,5 +1,7 @@
 import styles from './PrimeView.module.scss';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 import type { LaboratoryPageViewModel } from '../useLaboratoryPage.ts';
 import CurrentTestPanel from './resultPanel/CurrentTestPanel.tsx';
@@ -30,10 +32,12 @@ const PrimeView = ({
   onMonteCarloSampleCountChange,
   currentTest,
   isDirty,
+  isRunning,
+  runError,
   onRunExperiment,
   onResetTest,
 }: LaboratoryPageViewModel) => {
-  const isRunDisabled = !isDirty || isHistoryLoading || isDrawsError;
+  const isRunDisabled = !isDirty || isRunning || isHistoryLoading || isDrawsError;
 
   return (
     <div className={styles.layout}>
@@ -72,13 +76,22 @@ const PrimeView = ({
             variant="contained"
             color="secondary"
             size="large"
-            startIcon={<PlayArrowRounded />}
+            startIcon={isRunning ? <CircularProgress size={18} color="inherit" /> : <PlayArrowRounded />}
             onClick={onRunExperiment}
             disabled={isRunDisabled}
             data-testid="run-experiment-button"
           >
-            {isDirty ? 'Lancer le test' : 'Test lancé · modifie un réglage pour relancer'}
+            {isRunning
+              ? 'Calcul en cours…'
+              : isDirty
+                ? 'Lancer le test'
+                : 'Test lancé · modifie un réglage pour relancer'}
           </Button>
+          {runError && (
+            <Alert severity="error" data-testid="run-error">
+              {runError}
+            </Alert>
+          )}
         </div>
       </div>
 

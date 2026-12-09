@@ -5,6 +5,15 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../testing/renderWithProviders.tsx';
 import LaboratoryPage from '../LaboratoryPage.tsx';
 
+// jsdom has no Worker: compute in-process; the real worker is exercised by the
+// browser tests.
+vi.mock('../core/runLaboratoryTest.ts', () => ({
+  runLaboratoryTest: async (request: import('../core/computeCurrentTest.ts').CurrentTestRequest) => {
+    const { computeCurrentTest } = await import('../core/computeCurrentTest.ts');
+    return computeCurrentTest(request);
+  },
+}));
+
 describe('LaboratoryPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
