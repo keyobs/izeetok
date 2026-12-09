@@ -4,6 +4,7 @@ import { RiArrowDownSLine } from 'react-icons/ri';
 import type { ReactNode } from 'react';
 import type { Grid } from '@izeetok/analysis/grid/Grid';
 import { useGridStatistics } from '../../features/evaluation/useGridStatistics.ts';
+import { useGridFamily } from '../../features/discovery/useGridFamily.ts';
 import { useScrollMetrics } from './useScrollMetrics.ts';
 import GridForm from './form/GridForm.tsx';
 import GridMetrics from './metrics/GridMetrics.tsx';
@@ -19,6 +20,7 @@ interface SummaryGridProps {
 
 const SummaryGrid = ({ grid, onSubmit, submitLabel, submitButtonTestId, renderStarsAction, collapseThreshold = 0 }: SummaryGridProps) => {
   const { scores, exactMatch, earliestDrawDate, isHistoryLoading, isDrawsError, onRetryDraws } = useGridStatistics(grid);
+  const { family, isFamilyLoading } = useGridFamily(grid);
   const gridKey = grid ? `${grid.numbers.join('-')}:${grid.stars.join('-')}` : 'empty';
   const { isOpen, toggle } = useScrollMetrics(collapseThreshold);
   const metricsId = useId();
@@ -39,6 +41,8 @@ const SummaryGrid = ({ grid, onSubmit, submitLabel, submitButtonTestId, renderSt
               gridKey={gridKey}
               hasGrid={grid !== null}
               scores={scores}
+              family={family}
+              isFamilyLoading={isFamilyLoading}
               exactMatch={exactMatch}
               earliestDrawDate={earliestDrawDate}
               isLoading={isHistoryLoading}
