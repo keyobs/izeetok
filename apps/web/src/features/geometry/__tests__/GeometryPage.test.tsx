@@ -1,9 +1,9 @@
-import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
+import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
-import GeometryPage from './GeometryPage.tsx';
+import { renderWithProviders } from '../../../testing/renderWithProviders.tsx';
+import GeometryPage from '../GeometryPage.tsx';
 
 const STORAGE_KEY = 'izeetok:evaluated-grid';
 

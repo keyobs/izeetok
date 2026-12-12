@@ -6,7 +6,7 @@ import type { GridVariation } from '@izeetok/analysis/generateVariations';
 import type { Draw } from '@izeetok/analysis/draw/Draw';
 import type { Grid } from '@izeetok/analysis/grid/Grid';
 import type { NearestNeighbor } from '@izeetok/analysis/geometry/nearestNeighbors';
-import { DECADE_LABELS, geometryHistoryOptions, geometryReferenceOptions } from './geometryQueries.ts';
+import { DECADE_LABELS, geometryHistoryOptions, geometryReferenceOptions } from './core/geometryQueries.ts';
 
 export type ReferenceSource = 'latest' | 'evaluated' | 'custom';
 

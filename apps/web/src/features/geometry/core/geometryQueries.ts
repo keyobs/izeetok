@@ -3,7 +3,7 @@ import type { PreparedHistory } from '@izeetok/analysis/draw/prepareHistory';
 import type { Grid } from '@izeetok/analysis/grid/Grid';
 import { gridKey } from '@izeetok/analysis/grid/gridKey';
 import { EVALUATION_VERSION, FEATURE_VERSION } from '@izeetok/analysis/grid/GridEvaluation';
-import { gridStatisticsOptions } from '../evaluation/gridQueries.ts';
+import { gridStatisticsOptions } from '../../evaluation/gridQueries.ts';
 
 export const DECADE_LABELS = ['1-10', '11-20', '21-30', '31-40', '41-50'];
 

@@ -1,10 +1,10 @@
-import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
+import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import EvaluatedGridProvider from '../../providers/EvaluatedGridProvider.tsx';
-import { useGeometryPage } from './useGeometryPage.ts';
+import EvaluatedGridProvider from '../../../providers/EvaluatedGridProvider.tsx';
+import { useGeometryPage } from '../useGeometryPage.ts';
 
 const STORAGE_KEY = 'izeetok:evaluated-grid';
 

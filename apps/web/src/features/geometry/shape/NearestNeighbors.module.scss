@@ -1,0 +1,57 @@
+.neighborList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.neighborRow {
+  display: grid;
+  grid-template-columns: 6rem 1fr 8rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--border);
+  }
+
+  @media (max-width: 720px) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+}
+
+.neighborDate {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-family: var(--mono);
+}
+
+.neighborBubbles {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.neighborProximity {
+  height: 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--border);
+  overflow: hidden;
+
+  @media (max-width: 720px) {
+    width: 100%;
+  }
+}
+
+.neighborProximityFill {
+  display: block;
+  height: 100%;
+  background: var(--accent-reference);
+  border-radius: var(--radius-sm);
+}
