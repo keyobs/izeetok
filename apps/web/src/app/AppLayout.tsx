@@ -19,6 +19,9 @@ const NAV_ITEMS = [
   { to: '/draws', label: 'Tirages' },
 ];
 
+// Pages that never read the evaluated grid, so the global grid form is hidden there.
+const PATHS_WITHOUT_GRID_FORM = ['/login', '/account', '/mes-grilles', '/laboratory'];
+
 const AppLayout = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
@@ -87,7 +90,7 @@ const AppLayout = () => {
         <AccountNavigation onNavigate={() => setIsMenuOpen(false)} />
       </nav>
       {logoutReason === 'expired' && pathname !== '/login' && <p role="status" className={styles.sessionNotice}>Votre session a expiré. Connectez-vous pour continuer.</p>}
-      {pathname !== '/login' && pathname !== '/account' && pathname !== '/mes-grilles' && <div className={styles.globalGridForm} style={{ top: navHeight }} data-testid="global-grid-form-wrapper">
+      {!PATHS_WITHOUT_GRID_FORM.includes(pathname) && <div className={styles.globalGridForm} style={{ top: navHeight }} data-testid="global-grid-form-wrapper">
         <SummaryGrid
           onSubmit={setEvaluatedGrid}
           submitLabel="Mettre à jour ma grille"

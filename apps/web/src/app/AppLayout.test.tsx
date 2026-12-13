@@ -88,7 +88,7 @@ describe('AppLayout', () => {
     expect(screen.getByTestId('global-grid-submit')).toBeInTheDocument();
   });
 
-  it.each(['/login', '/account', '/mes-grilles'])('hides the grid form on %s', (path) => {
+  it.each(['/login', '/account', '/mes-grilles', '/laboratory'])('hides the grid form on %s', (path) => {
     renderLayout(path);
     expect(screen.queryByTestId('global-grid-form-wrapper')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'EUROMILLIONS Lab' })).toHaveAttribute('href', '/');
