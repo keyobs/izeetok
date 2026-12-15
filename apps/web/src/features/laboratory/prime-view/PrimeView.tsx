@@ -85,7 +85,7 @@ const PrimeView = ({
               ? 'Calcul en cours…'
               : isDirty
                 ? 'Lancer le test'
-                : 'Test lancé · modifie un réglage pour relancer'}
+                : 'Relancer le test'}
           </Button>
           {runError && (
             <Alert severity="error" data-testid="run-error">
