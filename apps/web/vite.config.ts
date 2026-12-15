@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url'
 export default defineConfig(({ command, mode }) => ({
   envDir: fileURLToPath(new URL('../../', import.meta.url)),
   base: process.env.VITE_BASE_PATH || '/',
+  resolve: {
+    tsconfigPaths: true,
+  },
   plugins: [
     command === 'serve' && mode !== 'test' && babel({
       include: /\.[jt]sx$/,
