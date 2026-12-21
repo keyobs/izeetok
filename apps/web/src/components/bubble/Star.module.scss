@@ -1,0 +1,25 @@
+.star {
+  position: relative;
+}
+
+.shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: color-mix(in srgb, var(--accent-originality) 12%, var(--surface));
+  stroke: var(--accent-originality);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+
+  polygon {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+// The star's visual centre sits slightly below its box centre.
+.value {
+  position: relative;
+  top: 3%;
+}
