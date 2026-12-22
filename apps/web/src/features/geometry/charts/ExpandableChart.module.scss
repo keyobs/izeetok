@@ -1,0 +1,36 @@
+.iconButton {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+// Doubled class: MUI's own paper styles load after the CSS modules.
+.dialog.dialog {
+  width: min(1000px, 100%);
+  gap: var(--space-4);
+  padding: 1.25rem var(--space-5);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialogHeading {
+  display: flex;
+  align-items: center;
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+}

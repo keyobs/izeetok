@@ -8,12 +8,16 @@ interface ScatterPointsProps<T> {
   xLabel: string;
   yLabel: string;
   fill: string;
+  radius?: number;
   getTooltipLines?: (point: T) => string[];
 }
 
+// Same area as the default Recharts symbol.
+const DEFAULT_RADIUS = Math.sqrt(64 / Math.PI);
+
 // Render one SVG layer, without a store subscription and component tree per point.
 // Recharts still owns the axes and their scales; no scientific coordinates change.
-const ScatterPoints = <T,>({ data, xKey, yKey, xLabel, yLabel, fill, getTooltipLines }: ScatterPointsProps<T>) => {
+const ScatterPoints = <T,>({ data, xKey, yKey, xLabel, yLabel, fill, radius = DEFAULT_RADIUS, getTooltipLines }: ScatterPointsProps<T>) => {
   const xScale = useXAxisScale();
   const yScale = useYAxisScale();
   const area = usePlotArea();
@@ -45,7 +49,11 @@ const ScatterPoints = <T,>({ data, xKey, yKey, xLabel, yLabel, fill, getTooltipL
       onBlur={() => setActiveIndex(null)}
       onMouseLeave={() => setActiveIndex(null)}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') setActiveIndex(null);
+        if (event.key === 'Escape') {
+          // Close the tooltip first, not the dialog the chart may sit in.
+          if (active) event.stopPropagation();
+          setActiveIndex(null);
+        }
         else if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
           event.preventDefault();
           const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
@@ -56,7 +64,7 @@ const ScatterPoints = <T,>({ data, xKey, yKey, xLabel, yLabel, fill, getTooltipL
     >
       {points.map((point, index) => (
         <circle
-          key={index} cx={point.cx} cy={point.cy} r={Math.sqrt(64 / Math.PI)} fill={fill}
+          key={index} cx={point.cx} cy={point.cy} r={radius} fill={fill}
           onMouseEnter={() => setActiveIndex(index)} onTouchStart={() => setActiveIndex(index)}
           data-testid="scatter-point" aria-hidden="true"
         />

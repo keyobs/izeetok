@@ -1,57 +1,50 @@
 .neighborList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .neighborRow {
   display: grid;
-  grid-template-columns: 6rem 1fr 8rem;
+  grid-template-columns: 4.75rem max-content;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-
-  &:not(:last-child) {
-    border-bottom: 1px solid var(--border);
-  }
-
-  @media (max-width: 720px) {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
+  gap: 0.625rem;
 }
 
 .neighborDate {
-  font-size: var(--text-xs);
   color: var(--text-muted);
   font-family: var(--mono);
+  font-size: 0.6875rem;
 }
 
-.neighborBubbles {
+.neighborGrid {
   display: flex;
-  gap: var(--space-1);
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.neighborValues,
+.neighborStars {
+  display: flex;
+  gap: 3px;
+}
+
+.neighborStars {
+  margin-left: 0.375rem;
 }
 
 .neighborProximity {
-  height: 0.5rem;
-  border-radius: var(--radius-sm);
+  height: 4px;
+  border-radius: 2px;
   background: var(--border);
-  overflow: hidden;
 
-  @media (max-width: 720px) {
-    width: 100%;
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent-confidence);
   }
-}
-
-.neighborProximityFill {
-  display: block;
-  height: 100%;
-  background: var(--accent-reference);
-  border-radius: var(--radius-sm);
 }

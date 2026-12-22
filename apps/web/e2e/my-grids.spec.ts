@@ -51,9 +51,9 @@ test('matches the Essential mockup and the Geometry page width, with working too
   });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/geometry');
-  const geometryPage = page.getByRole('heading', { name: 'Géométrie', exact: true });
+  const geometryPage = page.getByTestId('geometry-page');
   await expect(geometryPage).toBeVisible();
-  const geometryBounds = await geometryPage.evaluate((heading) => { const bounds = heading.parentElement!.getBoundingClientRect(); return { x: bounds.x, width: bounds.width }; });
+  const geometryBounds = await geometryPage.evaluate((element) => { const bounds = element.getBoundingClientRect(); return { x: bounds.x, width: bounds.width }; });
   await page.goto('/mes-grilles');
   const bounds = await page.getByTestId('my-grids-page').boundingBox();
   expect(bounds!.x).toBe(geometryBounds.x); expect(bounds!.width).toBe(geometryBounds.width);

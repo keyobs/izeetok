@@ -1,51 +1,67 @@
 import styles from './GeometryPage.module.scss';
 import type { GeometryPageViewModel } from './useGeometryPage.ts';
 import DataLoadError from '../../components/dataLoadError/DataLoadError.tsx';
+import GridForm from '../../components/summaryGrid/form/GridForm.tsx';
+import GridCollectionToggle from '../myGrids/GridCollectionToggle.tsx';
+import GeometryHeader from './header/GeometryHeader.tsx';
 import GeometrySkeleton from './GeometrySkeleton.tsx';
-import ReferenceSourceSelector from './reference/ReferenceSourceSelector.tsx';
-import ReferenceBanner from './reference/ReferenceBanner.tsx';
 import SumAmplitudeChart from './charts/SumAmplitudeChart.tsx';
 import SumStdDevChart from './charts/SumStdDevChart.tsx';
 import DecadeHistogram from './charts/DecadeHistogram.tsx';
+import GridSituation from './situation/GridSituation.tsx';
 import GapMap from './shape/GapMap.tsx';
 import NearestNeighbors from './shape/NearestNeighbors.tsx';
 
-// Page frame: picks the reference grid, then places it among the historical
-// draws through the chart and shape sections.
+// Dashboard in two blocks: the period's draws as charts, then the reference
+// grid placed among them.
 const GeometryScreen = (viewModel: GeometryPageViewModel) => {
-  const { isLoading, isDrawsError, onRetryDraws, hasEntries, referenceGrid } = viewModel;
+  const { isLoading, isDrawsError, onRetryDraws, hasEntries, source, onCustomGridSubmit, referencePoint } = viewModel;
   const isReady = !isLoading && !isDrawsError;
 
   return (
-    <div className={styles.page}>
-      <h1>Géométrie</h1>
-      <p className={styles.intro}>
-        Cette page situe une grille - le dernier tirage, votre grille évaluée sur /evaluation, ou une
-        saisie libre - au sein de l'historique complet des tirages, à travers plusieurs mesures
-        géométriques (somme, amplitude, écart-type, répartition par dizaines, écarts entre numéros).
-        Elle ne prédit rien : toutes les grilles ont la même probabilité théorique de sortir - elle
-        sert seulement à comparer une forme à des formes déjà observées.
-      </p>
+    <div className={styles.page} data-testid="geometry-page">
+      <GeometryHeader {...viewModel} />
+
+      {source === 'custom' && (
+        <GridForm
+          onSubmit={onCustomGridSubmit}
+          submitLabel="Analyser cette grille"
+          submitButtonTestId="custom-grid-submit"
+          renderStarsAction={(grid) => <GridCollectionToggle grid={grid} />}
+        />
+      )}
 
       {isDrawsError && <DataLoadError onRetry={onRetryDraws} message="Impossible de charger ou de calculer la géométrie." />}
-
-      <ReferenceSourceSelector {...viewModel} />
-      <ReferenceBanner {...viewModel} />
-
       {isLoading && <GeometrySkeleton />}
       {isReady && !hasEntries && <p role="status" data-testid="geometry-empty">Aucun tirage disponible.</p>}
       {isReady && hasEntries && (
-        <>
-          <SumAmplitudeChart {...viewModel} />
-          <SumStdDevChart {...viewModel} />
-          <DecadeHistogram {...viewModel} />
-          {referenceGrid && (
-            <>
-              <GapMap {...viewModel} referenceGrid={referenceGrid} />
-              <NearestNeighbors {...viewModel} />
-            </>
-          )}
-        </>
+        <div className={styles.dashboard}>
+          <section className={styles.block} aria-labelledby="geometry-charts">
+            <h2 id="geometry-charts" className={styles.blockTitle}>Graphiques</h2>
+            <SumAmplitudeChart {...viewModel} />
+            <div className={styles.pair}>
+              <SumStdDevChart {...viewModel} />
+              <DecadeHistogram {...viewModel} />
+            </div>
+          </section>
+
+          <section className={styles.block} aria-labelledby="geometry-grid">
+            <h2 id="geometry-grid" className={styles.blockTitle}>Grille</h2>
+            {referencePoint ? (
+              <>
+                <GridSituation {...viewModel} />
+                <div className={styles.pair}>
+                  <GapMap referencePoint={referencePoint} />
+                  <NearestNeighbors {...viewModel} />
+                </div>
+              </>
+            ) : (
+              <p className={styles.emptyHint} data-testid="custom-grid-empty">
+                Saisissez une grille ci-dessus pour l'analyser.
+              </p>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

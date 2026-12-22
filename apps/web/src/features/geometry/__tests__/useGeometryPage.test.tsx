@@ -27,15 +27,15 @@ describe('useGeometryPage', () => {
     localStorage.clear();
   });
 
-  it('defaults to the latest draw and computes 10 neighbors once loaded', async () => {
+  it('defaults to the latest draw and computes 6 neighbors once loaded', async () => {
     vi.stubGlobal('fetch', createAnalysisFetch());
 
     const { result } = renderHook(() => useGeometryPage(), { wrapper });
 
-    await waitFor(() => expect(result.current.referenceGrid).not.toBeNull());
+    await waitFor(() => expect(result.current.referencePoint).not.toBeNull());
     expect(result.current.source).toBe('latest');
     expect(result.current.isEvaluatedSourceAvailable).toBe(false);
-    expect(result.current.neighbors).toHaveLength(10);
+    expect(result.current.neighbors).toHaveLength(6);
   });
 
   it('defaults to the evaluated grid when one was saved', async () => {
@@ -44,26 +44,26 @@ describe('useGeometryPage', () => {
 
     const { result } = renderHook(() => useGeometryPage(), { wrapper });
 
-    await waitFor(() => expect(result.current.referenceGrid).not.toBeNull());
+    await waitFor(() => expect(result.current.referencePoint).not.toBeNull());
     expect(result.current.source).toBe('evaluated');
     expect(result.current.isEvaluatedSourceAvailable).toBe(true);
-    expect(result.current.referenceGrid).toEqual({ numbers: [3, 7, 19, 31, 42], stars: [2, 9] });
+    expect(result.current.referencePoint?.grid).toEqual({ numbers: [3, 7, 19, 31, 42], stars: [2, 9] });
   });
 
   it('switches to a custom grid on submit', async () => {
     vi.stubGlobal('fetch', createAnalysisFetch());
 
     const { result } = renderHook(() => useGeometryPage(), { wrapper });
-    await waitFor(() => expect(result.current.referenceGrid).not.toBeNull());
+    await waitFor(() => expect(result.current.referencePoint).not.toBeNull());
 
     act(() => {
       result.current.onSourceChange('custom');
     });
-    expect(result.current.referenceGrid).toBeNull();
+    expect(result.current.referencePoint).toBeNull();
 
     act(() => {
       result.current.onCustomGridSubmit({ numbers: [4, 8, 15, 23, 44], stars: [1, 5] });
     });
-    expect(result.current.referenceGrid).toEqual({ numbers: [4, 8, 15, 23, 44], stars: [1, 5] });
+    expect(result.current.referencePoint?.grid).toEqual({ numbers: [4, 8, 15, 23, 44], stars: [1, 5] });
   });
 });

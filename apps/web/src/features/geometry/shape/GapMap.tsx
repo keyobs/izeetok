@@ -1,44 +1,22 @@
 import styles from './GapMap.module.scss';
-import type { Grid } from '@izeetok/analysis/grid/Grid';
-import type { GeometryPageViewModel } from '../useGeometryPage.ts';
-import { VARIATION_LABELS } from '../../../analysis/variationLabels.ts';
+import type { GeometryPoint } from '../core/describeHistory.ts';
+import { formatDecimal } from '../core/format.ts';
 import NumberChain from '../../../components/bubble/NumberChain.tsx';
-import GeometrySection from '../shared/GeometrySection.tsx';
+import Panel from '../shared/Panel.tsx';
 
-interface GapMapProps extends Pick<GeometryPageViewModel, 'source' | 'latestEntryDate' | 'referenceVariation'> {
-  referenceGrid: Grid;
+interface GapMapProps {
+  referencePoint: GeometryPoint;
 }
 
-const GapMap = ({ referenceGrid, source, latestEntryDate, referenceVariation }: GapMapProps) => (
-  <GeometrySection
-    title="Carte des écarts"
-    testId="gap-map"
-    description={
-      <>
-        Les 5 numéros d'une grille, dans l'ordre croissant, reliés par l'écart (la distance) qui les
-        sépare - une façon de visualiser sa "forme" plutôt que sa seule liste de numéros.
-      </>
-    }
-  >
-    <div className={styles.chainGroup}>
-      <span className={styles.chainLabel}>
-        Grille de référence
-        {source === 'latest' && latestEntryDate ? ` (${latestEntryDate})` : ''}
-      </span>
-      <NumberChain numbers={referenceGrid.numbers} variant="highlight" />
-    </div>
-
-    {referenceVariation && (
-      <div className={styles.chainGroup}>
-        <span className={styles.chainLabel}>Variation proposée : {VARIATION_LABELS[referenceVariation.kind]}</span>
-        <NumberChain numbers={referenceVariation.grid.numbers} variant="number" />
-        <p className={styles.chainNote}>
-          Comparez les deux formes : mêmes principes de calcul, écarts différents. Cette variation n'est
-          pas présentée comme plus susceptible d'être tirée.
-        </p>
-      </div>
-    )}
-  </GeometrySection>
+const GapMap = ({ referencePoint: { grid, sum, range, stdDev } }: GapMapProps) => (
+  <Panel title="Carte des écarts" hint="distance entre numéros consécutifs" testId="gap-map">
+    <NumberChain numbers={grid.numbers} variant="highlight" />
+    <dl className={styles.measures}>
+      <div><dt>Somme</dt><dd>{sum}</dd></div>
+      <div><dt>Amplitude</dt><dd>{range}</dd></div>
+      <div><dt>Écart-type</dt><dd>{formatDecimal(stdDev, 1)}</dd></div>
+    </dl>
+  </Panel>
 );
 
 export default GapMap;

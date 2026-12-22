@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAnalysisApi } from './analysisApiFixture.ts';
 
-for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+for (const viewport of [{ width: 1440, height: 600 }, { width: 390, height: 844 }]) {
   test.describe(`sticky grid at ${viewport.width}px`, () => {
     test.use({ viewport, hasTouch: viewport.width < 720 });
 

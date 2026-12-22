@@ -31,6 +31,10 @@ test('saisie -> évaluation -> géométrie', async ({ page }) => {
   await page.evaluate(() => window.scrollTo(0, document.querySelector('nav')!.getBoundingClientRect().height + 200));
   await expect(page.getByTestId('grid-metrics-toggle')).toHaveAttribute('aria-expanded', 'false');
   await expect.poll(async () => (await page.getByTestId('grid-metrics-panel').boundingBox())?.height).toBe(0);
+  // Show the whole dashboard: hovering must not scroll, which would fold the
+  // sticky grid and move the charts away from the pointer.
+  await page.setViewportSize({ width: 1440, height: 1400 });
+  await expect(page.getByTestId('grid-metrics-toggle')).toHaveAttribute('aria-expanded', 'true');
   for (const chartId of ['scatter-sum-amplitude', 'scatter-sum-stddev']) {
     const chart = page.getByTestId(chartId);
     await chart.getByTestId('reference-point').hover();
@@ -67,4 +71,21 @@ test('les nuages affichent les mesures et la grille du point survolé ou parcour
     await expect(tooltip).toContainText(`Numéros : ${draws[draws.length - 1].numbers.join(' · ')}`);
     await expect(tooltip).toContainText(`Étoiles : ${draws[draws.length - 1].stars.join(' · ')}`);
   }
+});
+
+test('sans grille saisie, aucun repère ; Échap ferme la bulle puis le graphique agrandi', async ({ page }) => {
+  await page.goto('/geometry');
+  await expect(page.getByTestId('reference-point')).toHaveCount(2);
+  await page.getByTestId('reference-source-custom').click();
+  await expect(page.getByTestId('custom-grid-empty')).toBeVisible();
+  await expect(page.getByTestId('reference-point')).toHaveCount(0);
+  await expect(page.getByTestId('scatter-points')).toHaveCount(2);
+
+  await page.getByTestId('scatter-sum-amplitude-expand').click();
+  const dialog = page.getByRole('dialog', { name: 'Somme × amplitude' });
+  await dialog.getByTestId('scatter-points').focus();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 });

@@ -2,6 +2,7 @@ import { createAnalysisFetch } from '../../../testing/analysisApiFixture.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
 import { renderWithProviders } from '../../../testing/renderWithProviders.tsx';
 import GeometryPage from '../GeometryPage.tsx';
 
@@ -23,7 +24,7 @@ describe('GeometryPage', () => {
     renderWithProviders(<GeometryPage />);
 
     expect(screen.getByRole('heading', { name: 'Géométrie', level: 1 })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByTestId('neighbor-row')).toHaveLength(10));
+    await waitFor(() => expect(screen.getAllByTestId('neighbor-row')).toHaveLength(6));
     expect(screen.getByTestId('gap-map')).toBeInTheDocument();
   });
 
@@ -32,7 +33,7 @@ describe('GeometryPage', () => {
 
     renderWithProviders(<GeometryPage />);
 
-    await waitFor(() => expect(screen.getByTestId('reference-grid-banner')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('grid-situation')).toBeInTheDocument());
     expect(screen.getByTestId('reference-source-latest')).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByTestId('reference-source-evaluated')).toBeDisabled();
   });
@@ -46,7 +47,7 @@ describe('GeometryPage', () => {
     await waitFor(() =>
       expect(screen.getByTestId('reference-source-evaluated')).toHaveAttribute('aria-checked', 'true'),
     );
-    const banner = screen.getByTestId('reference-grid-banner');
+    const banner = await screen.findByTestId('grid-situation');
     for (const value of [3, 7, 19, 31, 42, 2, 9]) {
       expect(banner).toHaveTextContent(String(value));
     }
@@ -57,7 +58,7 @@ describe('GeometryPage', () => {
     const user = userEvent.setup();
 
     renderWithProviders(<GeometryPage />);
-    await waitFor(() => expect(screen.getByTestId('reference-grid-banner')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('grid-situation')).toBeInTheDocument());
 
     await user.click(screen.getByTestId('reference-source-custom'));
     expect(screen.getByTestId('custom-grid-empty')).toBeInTheDocument();
@@ -72,9 +73,41 @@ describe('GeometryPage', () => {
     }
     await user.click(screen.getByTestId('custom-grid-submit'));
 
-    const banner = screen.getByTestId('reference-grid-banner');
+    const banner = await screen.findByTestId('grid-situation');
     for (const value of [...numbers, ...stars]) {
       expect(banner).toHaveTextContent(String(value));
     }
+  });
+
+  it('narrows the draws, charts and grid situation to the chosen period', async () => {
+    const latest = { id: 'b', date: '2026-12-08', numbers: [3, 7, 19, 31, 42], stars: [2, 9], source: 'manual' } satisfies Draw;
+    const old = { ...latest, id: 'a', date: '2022-12-09', numbers: [3, 8, 20, 32, 43] } satisfies Draw;
+    vi.stubGlobal('fetch', createAnalysisFetch([latest, old]));
+    const user = userEvent.setup();
+
+    renderWithProviders(<GeometryPage />);
+
+    await waitFor(() => expect(screen.getByTestId('geometry-period')).toHaveTextContent('2 tirages · 09/12/2022 → 08/12/2026'));
+    expect(screen.getByTestId('window-toggle-all')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('situation-number-7')).toHaveTextContent('50,0 %1 tiragedern. 08/12/2026');
+
+    await user.click(screen.getByTestId('window-toggle-3'));
+
+    expect(screen.getByTestId('geometry-period')).toHaveTextContent('1 tirage · 08/12/2026 → 08/12/2026');
+    expect(screen.getByTestId('situation-number-7')).toHaveTextContent('100,0 %1 tirage');
+    expect(screen.queryAllByTestId('neighbor-row')).toHaveLength(0);
+  });
+
+  it('opens a chart in a dialog and closes it', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch());
+    const user = userEvent.setup();
+
+    renderWithProviders(<GeometryPage />);
+
+    await user.click(await screen.findByTestId('decade-histogram-expand'));
+    expect(screen.getByRole('dialog', { name: 'Dizaines' })).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('decade-histogram-close'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

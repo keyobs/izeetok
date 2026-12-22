@@ -1,43 +1,25 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
+import { buildGeometryDescriptor } from '@izeetok/analysis/geometry/GeometryDescriptor';
+import { findNearestNeighbors } from '@izeetok/analysis/geometry/nearestNeighbors';
+import type { NearestNeighbor } from '@izeetok/analysis/geometry/nearestNeighbors';
+import type { Grid } from '@izeetok/analysis/grid/Grid';
+import type { TemporalWindow } from '@izeetok/analysis/scoring/TemporalWindow';
+import { DECADE_LABELS, averageDecades, entriesInWindow, toGeometryPoint } from './core/describeHistory.ts';
+import type { GeometryPoint } from './core/describeHistory.ts';
+import { situateGrid } from './core/situateGrid.ts';
+import type { ValueSituation } from './core/situateGrid.ts';
 import { useDraws } from '../../hooks/useDraws.ts';
 import { useEvaluatedGrid } from '../../providers/EvaluatedGridContext.tsx';
-import type { GridVariation } from '@izeetok/analysis/generateVariations';
-import type { Draw } from '@izeetok/analysis/draw/Draw';
-import type { Grid } from '@izeetok/analysis/grid/Grid';
-import type { NearestNeighbor } from '@izeetok/analysis/geometry/nearestNeighbors';
-import { DECADE_LABELS, geometryHistoryOptions, geometryReferenceOptions } from './core/geometryQueries.ts';
 
 export type ReferenceSource = 'latest' | 'evaluated' | 'custom';
 
-export const SOURCE_LABELS: Record<ReferenceSource, string> = {
-  latest: 'Dernier tirage',
-  evaluated: 'Grille évaluée',
-  custom: 'Saisie libre',
-};
+const NEIGHBOR_COUNT = 6;
 
-export const SOURCE_HINTS: Record<ReferenceSource, string> = {
-  latest: 'Le dernier tirage officiel enregistré, pris comme exemple.',
-  evaluated: "La grille que vous avez évaluée sur /evaluation.",
-  custom: "Entrez n'importe quelle grille pour la situer dans l'historique.",
-};
-
-interface SumAmplitudePoint {
-  grid: Grid;
-  sum: number;
-  range: number;
-}
-
-interface SumStdDevPoint {
-  grid: Grid;
-  sum: number;
-  stdDev: number;
-}
-
-interface DecadeHistogramBar {
+interface DecadeBar {
   decade: string;
-  count: number;
-  hasReference: boolean;
+  average: number;
+  reference: number;
 }
 
 export interface GeometryPageViewModel {
@@ -49,65 +31,76 @@ export interface GeometryPageViewModel {
   onSourceChange: (source: ReferenceSource) => void;
   isEvaluatedSourceAvailable: boolean;
   onCustomGridSubmit: (grid: Grid) => void;
-  referenceGrid: Grid | null;
-  latestEntryDate: string | undefined;
-  sumAmplitudeData: SumAmplitudePoint[];
-  referenceSumAmplitude: SumAmplitudePoint[];
-  sumStdDevData: SumStdDevPoint[];
-  referenceSumStdDev: SumStdDevPoint[];
-  decadeHistogram: DecadeHistogramBar[];
-  referenceVariation: GridVariation | null;
+  selectedWindow: TemporalWindow;
+  onSelectWindow: (window: TemporalWindow) => void;
+  /** First and last draw dates of the period, null without any draw. */
+  period: { from: string; to: string } | null;
+  points: GeometryPoint[];
+  decades: DecadeBar[];
+  referencePoint: GeometryPoint | null;
+  situation: ValueSituation[];
   neighbors: NearestNeighbor<Draw>[];
-  maxNeighborDistance: number;
 }
 
 export const useGeometryPage = (): GeometryPageViewModel => {
-  const { draws, preparedHistory, historyRevision, isLoading, isError, refetch } = useDraws();
-
+  const { preparedHistory, isLoading, isError, refetch } = useDraws();
   const { evaluatedGrid } = useEvaluatedGrid();
 
   const [source, setSource] = useState<ReferenceSource>(evaluatedGrid ? 'evaluated' : 'latest');
   const [customGrid, setCustomGrid] = useState<Grid | null>(null);
+  const [selectedWindow, setSelectedWindow] = useState<TemporalWindow>('all');
 
   const latestEntry = preparedHistory?.latestFirst[0];
   const referenceGrid = source === 'latest' ? latestEntry?.descriptor.grid ?? null
     : source === 'evaluated' ? evaluatedGrid : customGrid;
-  const historical = useQuery(geometryHistoryOptions(historyRevision, preparedHistory));
-  const reference = useQuery(geometryReferenceOptions(
-    referenceGrid, historyRevision, preparedHistory, source === 'latest' ? latestEntry?.item.id ?? null : null,
-  ));
-  const decadeHistogram = useMemo(() => DECADE_LABELS.map((decade, index) => ({
+  // The latest draw would otherwise be its own nearest neighbor.
+  const excludedDrawId = source === 'latest' ? latestEntry?.item.id : undefined;
+
+  const history = useMemo(() => {
+    const entries = entriesInWindow(preparedHistory, selectedWindow);
+    return {
+      entries,
+      points: entries.map(({ descriptor }) => toGeometryPoint(descriptor)),
+      averages: averageDecades(entries),
+      period: entries.length === 0 ? null : { from: entries[entries.length - 1].item.date, to: entries[0].item.date },
+    };
+  }, [preparedHistory, selectedWindow]);
+
+  const reference = useMemo(() => {
+    if (!referenceGrid) return null;
+    const descriptor = buildGeometryDescriptor(referenceGrid);
+    return {
+      point: toGeometryPoint(descriptor),
+      decades: descriptor.decadeBuckets,
+      situation: situateGrid(referenceGrid, history.entries.map(({ item }) => item)),
+      neighbors: findNearestNeighbors(
+        descriptor, history.entries.filter(({ item }) => item.id !== excludedDrawId), NEIGHBOR_COUNT,
+      ),
+    };
+  }, [referenceGrid, excludedDrawId, history]);
+
+  const decades = useMemo(() => DECADE_LABELS.map((decade, index) => ({
     decade,
-    count: historical.data?.decadeCounts[index] ?? 0,
-    hasReference: (reference.data?.referenceDecades[index] ?? 0) > 0,
-  })), [historical.data, reference.data]);
-  const needsReference = referenceGrid !== null && draws.length > 0;
+    average: history.averages[index],
+    reference: reference?.decades[index] ?? 0,
+  })), [history, reference]);
 
   return {
-    isLoading: isLoading || (preparedHistory !== null && historical.isPending)
-      || (needsReference && reference.isPending),
-    isDrawsError: isError || historical.isError || reference.isError,
-    onRetryDraws: () => {
-      if (isError) refetch();
-      else {
-        if (historical.isError) void historical.refetch();
-        if (reference.isError) void reference.refetch();
-      }
-    },
-    hasEntries: draws.length > 0 && historical.data !== undefined,
+    isLoading,
+    isDrawsError: isError,
+    onRetryDraws: refetch,
+    hasEntries: history.entries.length > 0,
     source,
     onSourceChange: setSource,
     isEvaluatedSourceAvailable: Boolean(evaluatedGrid),
     onCustomGridSubmit: setCustomGrid,
-    referenceGrid,
-    latestEntryDate: latestEntry?.item.date,
-    sumAmplitudeData: historical.data?.sumAmplitudeData ?? [],
-    referenceSumAmplitude: reference.data?.referenceSumAmplitude ?? [],
-    sumStdDevData: historical.data?.sumStdDevData ?? [],
-    referenceSumStdDev: reference.data?.referenceSumStdDev ?? [],
-    decadeHistogram,
-    referenceVariation: reference.data?.referenceVariation ?? null,
-    neighbors: reference.data?.neighbors ?? [],
-    maxNeighborDistance: reference.data?.maxNeighborDistance ?? 0,
+    selectedWindow,
+    onSelectWindow: setSelectedWindow,
+    period: history.period,
+    points: history.points,
+    decades,
+    referencePoint: reference?.point ?? null,
+    situation: reference?.situation ?? [],
+    neighbors: reference?.neighbors ?? [],
   };
 };

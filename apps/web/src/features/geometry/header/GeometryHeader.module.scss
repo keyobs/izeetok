@@ -1,0 +1,28 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+.heading {
+  margin-right: auto;
+
+  h1 {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+}
+
+.period {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+}

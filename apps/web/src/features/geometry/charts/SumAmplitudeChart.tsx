@@ -1,47 +1,42 @@
-import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
 import type { GeometryPageViewModel } from '../useGeometryPage.ts';
-import { gridTooltipLines } from './gridTooltipLines.ts';
 import ChartLegend from '../../../components/chartLegend/ChartLegend.tsx';
-import ScatterPoints from '../../../components/scatterPoints/ScatterPoints.tsx';
-import GeometrySection from '../shared/GeometrySection.tsx';
-import HighlightDot from './HighlightDot.tsx';
-import ReferenceTooltip from './ReferenceTooltip.tsx';
+import ExpandableChart from './ExpandableChart.tsx';
+import HistoryScatter from './HistoryScatter.tsx';
 
-type SumAmplitudeChartProps = Pick<GeometryPageViewModel, 'sumAmplitudeData' | 'referenceSumAmplitude' | 'referenceGrid'>;
+type SumAmplitudeChartProps = Pick<GeometryPageViewModel, 'points' | 'referencePoint'>;
 
-const POINT_COLOR = '#7c6fd1';
+const POINT_COLOR = 'rgba(124, 111, 209, 0.8)';
 
-const SumAmplitudeChart = ({ sumAmplitudeData, referenceSumAmplitude, referenceGrid }: SumAmplitudeChartProps) => (
-  <GeometrySection
-    title="Somme × Amplitude"
+const SumAmplitudeChart = ({ points, referencePoint }: SumAmplitudeChartProps) => (
+  <ExpandableChart
+    title="Somme × amplitude"
+    hint="un point = un tirage"
     testId="scatter-sum-amplitude"
-    description={
-      <>
-        Chaque point est un tirage historique : la somme des 5 numéros (axe horizontal) et l'amplitude, l'écart
-        entre le plus petit et le plus grand numéro (axe vertical). Un point isolé, loin du nuage principal,
-        signifie une somme ou une amplitude inhabituelle par rapport à l'historique - ça ne présage en rien de
-        la suite.
-      </>
+    height={236}
+    renderChart={(height, isExpanded) => (
+      <HistoryScatter
+        points={points}
+        referencePoint={referencePoint}
+        yKey="range"
+        yLabel="Amplitude"
+        yTicks={[0, 25, 50]}
+        color={POINT_COLOR}
+        height={height}
+        pointRadius={isExpanded ? 3.5 : 2.5}
+      />
+    )}
+    legend={
+      <ChartLegend
+        items={[
+          { color: POINT_COLOR, label: 'Tirages historiques' },
+          ...(referencePoint ? [{
+            color: 'var(--accent-reference)',
+            label: `Grille de référence · somme ${referencePoint.sum}, amplitude ${referencePoint.range}`,
+          }] : []),
+        ]}
+      />
     }
-  >
-    <ResponsiveContainer width="100%" height={300}>
-      <ScatterChart data={sumAmplitudeData}>
-        <CartesianGrid />
-        <XAxis dataKey="sum" name="Somme" type="number" includeHidden />
-        <YAxis dataKey="range" name="Amplitude" type="number" includeHidden />
-        <Tooltip content={(props) => <ReferenceTooltip {...props} grid={referenceGrid} />} />
-        <Scatter hide data={sumAmplitudeData} />
-        <ScatterPoints data={sumAmplitudeData} xKey="sum" yKey="range" xLabel="Somme" yLabel="Amplitude" fill={POINT_COLOR} getTooltipLines={gridTooltipLines} />
-        <Scatter isAnimationActive={false} data={referenceSumAmplitude} shape={HighlightDot} />
-      </ScatterChart>
-    </ResponsiveContainer>
-    <ChartLegend
-      items={[
-        { color: POINT_COLOR, label: 'Tirages historiques' },
-        { color: 'var(--accent-reference)', label: 'Grille de référence' },
-      ]}
-    />
-  </GeometrySection>
+  />
 );
 
 export default SumAmplitudeChart;
