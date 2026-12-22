@@ -29,12 +29,10 @@ test('saisie -> évaluation -> géométrie', async ({ page }) => {
   await expect(page.getByTestId('neighbor-row').first()).toBeVisible();
   await expect(page.getByTestId('non-predictive-disclaimer')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.querySelector('nav')!.getBoundingClientRect().height + 200));
-  await expect(page.getByTestId('grid-metrics-toggle')).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(async () => (await page.getByTestId('grid-metrics-panel').boundingBox())?.height).toBe(0);
-  // Show the whole dashboard: hovering must not scroll, which would fold the
-  // sticky grid and move the charts away from the pointer.
+  await expect(page.getByTestId('grid-score-structure')).toBeInViewport();
+  // Show the whole dashboard: hovering must not scroll, which would move the
+  // charts away from the pointer.
   await page.setViewportSize({ width: 1440, height: 1400 });
-  await expect(page.getByTestId('grid-metrics-toggle')).toHaveAttribute('aria-expanded', 'true');
   for (const chartId of ['scatter-sum-amplitude', 'scatter-sum-stddev']) {
     const chart = page.getByTestId(chartId);
     await chart.getByTestId('reference-point').hover();

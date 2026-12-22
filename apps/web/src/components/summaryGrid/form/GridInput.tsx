@@ -5,16 +5,18 @@ import type { FieldValidity } from './useGridInput.ts';
 interface GridInputProps extends Omit<ComponentPropsWithRef<'input'>, 'size'> {
   validity: FieldValidity;
   faded: boolean;
+  modified?: boolean;
   variant: 'number' | 'star';
 }
 
-const GridInput = ({ validity, faded, variant, ...props }: GridInputProps) => (
+const GridInput = ({ validity, faded, modified = false, variant, ...props }: GridInputProps) => (
   <input
     {...props}
     className={[
       styles.numberInput,
       variant === 'star' ? styles.starInput : '',
-      validity === 'valid' ? styles.inputValid : validity === 'invalid' ? styles.inputInvalid : '',
+      // An invalid value is the first thing to fix; a changed one comes next.
+      validity === 'invalid' ? styles.inputInvalid : modified ? styles.inputModified : validity === 'valid' ? styles.inputValid : '',
       faded ? styles.inputFaded : '',
     ].filter(Boolean).join(' ')}
     type="text"

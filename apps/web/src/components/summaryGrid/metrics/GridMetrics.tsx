@@ -9,6 +9,7 @@ import GridScoreStat from './GridScoreStat.tsx';
 import GridFamilyStat from './GridFamilyStat.tsx';
 
 interface GridMetricsProps {
+  isCompact?: boolean;
   gridKey: string;
   hasGrid: boolean;
   scores: EvaluationScores | null;
@@ -28,12 +29,12 @@ const SCORE_DEFINITIONS = [
   { key: 'confidence', title: 'Confiance', description: 'Cohérence du diagnostic structurel, fondée sur la dispersion des distances aux tirages voisins. Ce score n’est pas une confiance dans un gain futur.' },
 ] as const;
 
-const GridMetrics = ({ gridKey, hasGrid, scores, family, isFamilyLoading, exactMatch, earliestDrawDate, isLoading, isError, onRetry }: GridMetricsProps) => {
+const GridMetrics = ({ isCompact = false, gridKey, hasGrid, scores, family, isFamilyLoading, exactMatch, earliestDrawDate, isLoading, isError, onRetry }: GridMetricsProps) => {
   const headingId = useId();
   const available = hasGrid && scores !== null && !isLoading && !isError;
 
   return (
-    <section className={styles.metrics} aria-labelledby={headingId} aria-busy={isLoading} data-testid="grid-metrics">
+    <section className={isCompact ? `${styles.metrics} ${styles.compact}` : styles.metrics} aria-labelledby={headingId} aria-busy={isLoading} data-testid="grid-metrics">
       <div className={styles.heading}>
         <h2 id={headingId}>Statistiques de la grille</h2>
         <BubbleHelper

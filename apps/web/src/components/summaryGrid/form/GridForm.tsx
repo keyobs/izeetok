@@ -8,16 +8,22 @@ import GridInput from './GridInput.tsx';
 interface GridFormProps {
   onSubmit: (grid: Grid) => void;
   submitLabel: string;
+  // Replaces the visible label, which then names the button.
+  submitIcon?: ReactNode;
   submitButtonTestId?: string;
   initialGrid?: Grid | null;
+  // Shows which fields differ from initialGrid until the grid is submitted.
+  markModified?: boolean;
   renderStarsAction?: (grid: Grid | null) => ReactNode;
 }
 
 const GridForm = ({
   onSubmit,
   submitLabel,
+  submitIcon,
   submitButtonTestId = 'evaluate-button',
   initialGrid = null,
+  markModified = false,
   renderStarsAction,
 }: GridFormProps) => {
   const {
@@ -44,6 +50,13 @@ const GridForm = ({
     handleSubmit,
     handleFormKeyDown,
   } = useGridInput({ onSubmit, initialGrid });
+  // Order does not matter: the same values make the same grid.
+  const gridKey = (numbers: readonly (number | string)[], stars: readonly (number | string)[]) => [numbers, stars]
+    .map((values) => values.map(String).filter(Boolean).sort().join('-')).join(':');
+  const isModified = gridKey(numberInputs, starInputs) !== (initialGrid ? gridKey(initialGrid.numbers, initialGrid.stars) : ':');
+  // A field is changed when its value is not in initialGrid, wherever it sits.
+  const fieldModified = (value: string, initialValues: readonly number[] | undefined) =>
+    markModified && (initialValues === undefined ? value !== '' : value === '' || !initialValues.includes(Number(value)));
   const parsed = renderStarsAction ? gridSchema.safeParse({ numbers: numberInputs.map(Number), stars: starInputs.map(Number) }) : null;
 
   return (
@@ -58,6 +71,7 @@ const GridForm = ({
               value={value}
               validity={numberValidities[index]}
               faded={fadedNumberIndex === index}
+              modified={fieldModified(value, initialGrid?.numbers)}
               variant="number"
               aria-label={`Numéro ${index + 1}`}
               data-testid={`number-input-${index}`}
@@ -70,9 +84,8 @@ const GridForm = ({
             />
           ))}
         </fieldset>
-        <fieldset className={renderStarsAction ? styles.starsFieldset : undefined}>
+        <fieldset>
           <legend>Étoiles (1-12)</legend>
-          {renderStarsAction && <div className={styles.starsAction} onKeyDown={(event) => { if (event.key === 'Enter') event.stopPropagation(); }}>{renderStarsAction(parsed?.success ? parsed.data : null)}</div>}
           {starInputs.map((value, index) => (
             <GridInput
               key={`star-${index}`}
@@ -80,6 +93,7 @@ const GridForm = ({
               value={value}
               validity={starValidities[index]}
               faded={fadedStarIndex === index}
+              modified={fieldModified(value, initialGrid?.stars)}
               variant="star"
               aria-label={`Étoile ${index + 1}`}
               data-testid={`star-input-${index}`}
@@ -92,9 +106,20 @@ const GridForm = ({
             />
           ))}
         </fieldset>
-        <button ref={submitButtonRef} type="button" onClick={handleSubmit} data-testid={submitButtonTestId}>
-          {submitLabel}
-        </button>
+        <div className={submitIcon ? `${styles.actions} ${styles.iconActions}` : styles.actions} data-testid="grid-form-actions">
+          {renderStarsAction && <div className={styles.starsAction} onKeyDown={(event) => { if (event.key === 'Enter') event.stopPropagation(); }}>{renderStarsAction(parsed?.success ? parsed.data : null)}</div>}
+          <button
+            ref={submitButtonRef}
+            type="button"
+            onClick={handleSubmit}
+            aria-label={submitIcon ? submitLabel : undefined}
+            title={submitIcon ? submitLabel : undefined}
+            data-modified={isModified}
+            data-testid={submitButtonTestId}
+          >
+            {submitIcon ?? submitLabel}
+          </button>
+        </div>
       </div>
 
       {error && (

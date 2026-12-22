@@ -1,5 +1,16 @@
 .summary { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-.metricsCollapse { min-width: 0; }
+.summary[data-inline='true'] {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-5);
+
+  // The grid keeps its width; the metrics' titles wrap instead.
+  > :first-child { flex-shrink: 0; }
+  .metrics { padding-left: var(--space-5); border-left: 1px solid var(--border); }
+  // Nothing collapses here, and focus outlines must not be cut.
+  .metricsContent { overflow: visible; }
+}
+.metrics { min-width: 0; }
 .metricsPanel {
   display: grid;
   grid-template-rows: 1fr;
