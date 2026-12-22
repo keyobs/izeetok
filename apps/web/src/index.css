@@ -89,8 +89,8 @@ body {
 }
 
 #root {
-  width: 1380px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 1880px;
   margin: 0 auto;
   min-height: 100svh;
   display: flex;
