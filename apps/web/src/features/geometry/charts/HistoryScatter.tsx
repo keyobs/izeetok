@@ -24,7 +24,8 @@ const SUM_TICKS = [25, 75, 125, 175, 225];
 /** Period's draws by sum (horizontal) and another measure, with the reference grid on top. */
 const HistoryScatter = ({ points, referencePoint, yKey, yLabel, yTicks, color, height, pointRadius }: HistoryScatterProps) => (
   <ResponsiveContainer width="100%" height={height}>
-    <ScatterChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+    {/* ScatterPoints is the keyboard entry: no second tab stop on the chart. */}
+    <ScatterChart accessibilityLayer={false} data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
       <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
       <XAxis {...AXIS_PROPS} dataKey="sum" name="Somme" type="number" domain={SUM_DOMAIN} ticks={SUM_TICKS} height={20} includeHidden />
       <YAxis {...AXIS_PROPS} dataKey={yKey} name={yLabel} type="number" domain={[0, yTicks[yTicks.length - 1]]} ticks={yTicks} width={24} includeHidden />
