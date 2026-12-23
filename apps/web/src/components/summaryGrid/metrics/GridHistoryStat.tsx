@@ -18,7 +18,7 @@ const GridHistoryStat = ({ matchDate, earliestDrawDate }: GridHistoryStatProps) 
 
   return (
     <div className={styles.stat} data-testid="grid-history-stat">
-      <BubbleHelper content={description} label={title} className={`${styles.meter} ${styles.historyIcon}`}>
+      <BubbleHelper content={description} label={title} className={`${styles.meter} ${styles.historyIcon} ${matchDate ? styles.historyFound : styles.historyNew}`}>
         <Icon aria-hidden="true" />
       </BubbleHelper>
       <BubbleHelper content={description} label={title} className={styles.statTitle}>{title}</BubbleHelper>

@@ -24,6 +24,7 @@
   --action-focus: var(--accent-primary);
   --state-valid: var(--accent-confidence);
   --state-invalid: var(--danger);
+  --state-warning: var(--accent-originality);
   /* A value changed but not submitted yet. */
   --state-modified: var(--accent-primary);
 

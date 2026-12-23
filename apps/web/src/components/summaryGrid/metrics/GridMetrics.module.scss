@@ -81,6 +81,10 @@
   svg { width: 26px; height: 26px; }
 }
 
+// On the icon itself, so the trigger's hover colour leaves it alone.
+.stat .historyNew svg { color: var(--state-valid); }
+.stat .historyFound svg { color: var(--state-warning); }
+
 .notice {
   display: flex;
   flex-wrap: wrap;
