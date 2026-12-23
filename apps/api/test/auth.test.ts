@@ -79,7 +79,25 @@ test('session inspection exposes the current profile and safe metadata only to a
   assert.equal(response.headers['x-session-expires-at'], tokens.sessionExpiresAt.toISOString());
   assert.match(String(response.headers['access-control-expose-headers']).toLowerCase(), /x-access-expires-at/);
   assert.equal(response.headers['set-cookie'], undefined);
-  assert.equal((await app.inject('/auth/session')).statusCode, 401);
+  assert.equal((await app.inject('/auth/session')).statusCode, 204);
+});
+
+test('anonymous session inspection returns no content or cookies in both environments', async (t) => {
+  for (const production of [false, true]) {
+    const { app, calls } = setup(t, {}, production);
+    const response = await app.inject('/auth/session');
+    assert.equal(response.statusCode, 204);
+    assert.equal(response.body, '');
+    assert.equal(response.headers['cache-control'], 'no-store');
+    assert.equal(response.headers['set-cookie'], undefined);
+    assert.deepEqual(calls, []);
+    const refreshName = production ? '__Host-refresh_token' : 'refresh_token';
+    const expired = await app.inject({ url: '/auth/session', headers: { cookie: `${refreshName}=${tokens.refreshToken}` } });
+    assert.equal(expired.statusCode, 401);
+    const accessName = production ? '__Host-access_token' : 'access_token';
+    const invalid = await app.inject({ url: '/auth/session', headers: { cookie: `${accessName}=${tokens.accessToken}` } });
+    assert.equal(invalid.statusCode, 401);
+  }
 });
 
 test('registration rejects weak passwords and injected privileges before calling storage', async (t) => {

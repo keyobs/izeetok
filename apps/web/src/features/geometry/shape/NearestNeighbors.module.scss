@@ -1,0 +1,54 @@
+.neighborList {
+  // Six 4px gaps and the 8px before the stars sit between the seven values.
+  --bubble-size: min(2.75rem, (100cqi - 4.75rem - 0.625rem - 32px) / 7);
+
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.neighborRow {
+  display: grid;
+  grid-template-columns: 4.75rem max-content;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.neighborDate {
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+}
+
+.neighborGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.neighborValues,
+.neighborStars {
+  display: flex;
+  gap: 4px;
+}
+
+.neighborStars {
+  margin-left: 0.5rem;
+}
+
+.neighborProximity {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent-confidence);
+  }
+}

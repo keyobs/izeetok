@@ -2,14 +2,19 @@ import styles from './GridMetrics.module.scss';
 import { useId } from 'react';
 import type { Draw } from '@izeetok/analysis/draw/Draw';
 import type { EvaluationScores } from '@izeetok/analysis/scoring/evaluateGrid';
+import type { Family } from '../../../features/discovery/discoverStructure.ts';
 import BubbleHelper from '../../feedbacks/BubbleHelper.tsx';
 import GridHistoryStat from './GridHistoryStat.tsx';
 import GridScoreStat from './GridScoreStat.tsx';
+import GridFamilyStat from './GridFamilyStat.tsx';
 
 interface GridMetricsProps {
+  isCompact?: boolean;
   gridKey: string;
   hasGrid: boolean;
   scores: EvaluationScores | null;
+  family: Family | null;
+  isFamilyLoading: boolean;
   exactMatch: Draw | null;
   earliestDrawDate: string | null;
   isLoading: boolean;
@@ -24,12 +29,12 @@ const SCORE_DEFINITIONS = [
   { key: 'confidence', title: 'Confiance', description: 'Cohérence du diagnostic structurel, fondée sur la dispersion des distances aux tirages voisins. Ce score n’est pas une confiance dans un gain futur.' },
 ] as const;
 
-const GridMetrics = ({ gridKey, hasGrid, scores, exactMatch, earliestDrawDate, isLoading, isError, onRetry }: GridMetricsProps) => {
+const GridMetrics = ({ isCompact = false, gridKey, hasGrid, scores, family, isFamilyLoading, exactMatch, earliestDrawDate, isLoading, isError, onRetry }: GridMetricsProps) => {
   const headingId = useId();
   const available = hasGrid && scores !== null && !isLoading && !isError;
 
   return (
-    <section className={styles.metrics} aria-labelledby={headingId} aria-busy={isLoading} data-testid="grid-metrics">
+    <section className={isCompact ? `${styles.metrics} ${styles.compact}` : styles.metrics} aria-labelledby={headingId} aria-busy={isLoading} data-testid="grid-metrics">
       <div className={styles.heading}>
         <h2 id={headingId}>Statistiques de la grille</h2>
         <BubbleHelper
@@ -53,6 +58,7 @@ const GridMetrics = ({ gridKey, hasGrid, scores, exactMatch, earliestDrawDate, i
         : null}
       {available && <div className={styles.stats}>
         <GridHistoryStat matchDate={exactMatch?.date ?? null} earliestDrawDate={earliestDrawDate} />
+        <GridFamilyStat family={family} isLoading={isFamilyLoading} />
         {SCORE_DEFINITIONS.map(({ key, title, description }) => (
           <GridScoreStat
             key={`${gridKey}:${key}`}

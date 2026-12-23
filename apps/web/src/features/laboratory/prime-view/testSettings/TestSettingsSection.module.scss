@@ -1,0 +1,49 @@
+.windowsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px var(--space-4);
+}
+
+// History split and Monte Carlo side by side, 50% each.
+.testSettings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px 28px;
+}
+
+.splitLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: var(--text-xs);
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+}
+
+.trainDot {
+  background: var(--accent-temporal);
+}
+
+.validationDot {
+  background: var(--accent-structure);
+}
+
+.testDot {
+  background: var(--accent-confidence);
+}
+
+.settingValue {
+  margin-left: auto;
+  color: var(--accent-temporal);
+}

@@ -8,6 +8,7 @@ import DiscoverySkeleton from '../features/discovery/DiscoverySkeleton.tsx';
 import SpikePage from '../sandbox/spike/SpikePage.tsx';
 import LoginPage from '../features/auth/LoginPage.tsx';
 import AccountPage from '../features/account/AccountPage.tsx';
+import MyGridsPage from '../features/myGrids/MyGridsPage.tsx';
 import DataLoadError from '../components/dataLoadError/DataLoadError.tsx';
 
 export const router = createBrowserRouter(
@@ -19,6 +20,7 @@ export const router = createBrowserRouter(
         { index: true, element: <Navigate to="/evaluation" replace /> },
         { path: 'login', element: <LoginPage /> },
         { path: 'account', element: <AccountPage /> },
+        { path: 'mes-grilles', element: <MyGridsPage /> },
         { path: 'evaluation', element: <EvaluationPage /> },
         { path: 'draws', element: <DrawsPage /> },
         {

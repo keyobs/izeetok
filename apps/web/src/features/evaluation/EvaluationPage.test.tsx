@@ -56,23 +56,23 @@ describe('EvaluationPage', () => {
 
   it('flags a grid that exactly matches a past draw, with its date', async () => {
     vi.stubGlobal('fetch', createAnalysisFetch());
-    seedEvaluatedGrid([21, 23, 33, 35, 47], [6, 7]);
+    seedEvaluatedGrid([11, 12, 19, 27, 46], [4, 12]);
 
     renderWithProviders(<EvaluationPage />);
 
     await waitFor(() =>
-      expect(screen.getByTestId('exact-match-banner')).toHaveTextContent('déjà sortie le 2020-02-04'),
+      expect(screen.getByTestId('exact-match-banner')).toHaveTextContent('déjà sortie le 2026-09-04'),
     );
   });
 
   it('flags when the 5 numbers match a past draw but the stars differ', async () => {
     vi.stubGlobal('fetch', createAnalysisFetch());
-    seedEvaluatedGrid([21, 23, 33, 35, 47], [3, 4]);
+    seedEvaluatedGrid([11, 12, 19, 27, 46], [1, 2]);
 
     renderWithProviders(<EvaluationPage />);
 
     await waitFor(() =>
-      expect(screen.getByTestId('numbers-only-match-banner')).toHaveTextContent('2020-02-04'),
+      expect(screen.getByTestId('numbers-only-match-banner')).toHaveTextContent('2026-09-04'),
     );
     expect(screen.getByTestId('exact-match-banner')).toHaveTextContent("n'est jamais sortie");
   });

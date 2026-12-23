@@ -1,0 +1,56 @@
+// Row 1: the title and its help. Row 2: the filters, the period they cover
+// under the period filter.
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+
+  h1 {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--text-lg);
+  }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-5);
+}
+
+.periodGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.periodFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+// Same label as the grid's ChoiceGroup beside it.
+.filterLabel {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.period {
+  margin: 0;
+  margin-left: 70px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+}

@@ -1,17 +1,11 @@
 import type { CSSProperties } from 'react';
 import { CartesianGrid, ResponsiveContainer, ScatterChart, XAxis, YAxis } from 'recharts';
+import { colorForCluster } from './colorForCluster.ts';
 import DataLoadError from '../../components/dataLoadError/DataLoadError.tsx';
 import ScatterPoints from '../../components/scatterPoints/ScatterPoints.tsx';
 import type { DiscoveryPageViewModel } from './useDiscoveryPage.ts';
 import DiscoverySkeleton from './DiscoverySkeleton.tsx';
 import styles from './DiscoveryPage.module.scss';
-
-const CLUSTER_COLORS = ['#7dd3fc', '#fbbf6b', '#b9a3fb', '#5fe0b5', '#f2707d', '#93c5fd', '#fcd34d', '#c4b5fd'];
-
-const colorForCluster = (clusterId: string): string => {
-  const index = Number(clusterId) % CLUSTER_COLORS.length;
-  return CLUSTER_COLORS[index];
-};
 
 const DiscoveryScreen = ({
   isLoading,

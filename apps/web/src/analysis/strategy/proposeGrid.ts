@@ -44,7 +44,7 @@ const gapsSinceLastSeen = (
   return gaps;
 };
 
-const scoreNumbers = (rules: StrategyRule[], history: Draw[]): Record<number, number> => {
+export const scoreNumbers = (rules: StrategyRule[], history: Draw[]): Record<number, number> => {
   const scores: Record<number, number> = {};
   for (let n = 1; n <= 50; n += 1) scores[n] = 0;
 
@@ -77,7 +77,7 @@ const scoreNumbers = (rules: StrategyRule[], history: Draw[]): Record<number, nu
   return scores;
 };
 
-const scoreStars = (rules: StrategyRule[], history: Draw[]): Record<number, number> => {
+export const scoreStars = (rules: StrategyRule[], history: Draw[]): Record<number, number> => {
   const scores: Record<number, number> = {};
   for (let s = 1; s <= 12; s += 1) scores[s] = 0;
 
@@ -186,19 +186,28 @@ const applyParityTarget = (
   return current;
 };
 
+// Constraint rules adjust a set of 5 numbers after it has been picked.
+export const applyConstraints = (
+  numbers: number[],
+  numberScores: Record<number, number>,
+  rules: StrategyRule[],
+): number[] => {
+  let current = numbers;
+  for (const rule of rules) {
+    if (rule.kind === 'decade-spread') current = applyDecadeSpread(current, numberScores);
+    if (rule.kind === 'sum-range') current = applySumRange(current, numberScores, rule.params ?? {});
+    if (rule.kind === 'parity-target') current = applyParityTarget(current, numberScores, rule.params ?? {});
+  }
+  return current;
+};
+
 export const proposeGrid = (strategy: Strategy, history: Draw[]): Grid => {
   const random = createSeededRandom(strategy.seed);
   const numberScores = scoreNumbers(strategy.rules, history);
   const starScores = scoreStars(strategy.rules, history);
 
-  let numbers = topN(numberScores, 1, 50, 5, random);
+  const numbers = applyConstraints(topN(numberScores, 1, 50, 5, random), numberScores, strategy.rules);
   const stars = topN(starScores, 1, 12, 2, random);
-
-  for (const rule of strategy.rules) {
-    if (rule.kind === 'decade-spread') numbers = applyDecadeSpread(numbers, numberScores);
-    if (rule.kind === 'sum-range') numbers = applySumRange(numbers, numberScores, rule.params ?? {});
-    if (rule.kind === 'parity-target') numbers = applyParityTarget(numbers, numberScores, rule.params ?? {});
-  }
 
   return parseGrid({ numbers, stars });
 };

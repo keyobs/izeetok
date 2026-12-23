@@ -1,0 +1,29 @@
+// Common footprint of Bubble and Star: each component only adds its own shape
+// and colours, so both always line up at a given size.
+.base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.medium {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: var(--text-base);
+}
+
+.small {
+  width: 1.375rem;
+  height: 1.375rem;
+  font-size: 0.625rem;
+}
+
+.fluid {
+  width: var(--bubble-size, 2.75rem);
+  height: var(--bubble-size, 2.75rem);
+  font-size: calc(var(--bubble-size, 2.75rem) * 0.42);
+}

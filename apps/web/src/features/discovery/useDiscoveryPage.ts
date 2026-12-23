@@ -1,15 +1,6 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useDraws } from '../../hooks/useDraws.ts';
-import type { DiscoveryConfig, DiscoveryResult } from './discoverStructure.ts';
-import { runDiscovery } from './runDiscovery.ts';
-
-const DISCOVERY_CONFIG: DiscoveryConfig = {
-  kCandidates: [2, 3, 4, 5, 6, 7, 8],
-  neighborCount: 10,
-  bootstrapIterations: 20,
-  seed: 42,
-};
+import type { DiscoveryResult } from './discoverStructure.ts';
+import { useDiscovery } from './useDiscovery.ts';
 
 export interface ScatterPoint {
   x: number;
@@ -26,22 +17,7 @@ export interface DiscoveryPageViewModel {
 }
 
 export const useDiscoveryPage = (): DiscoveryPageViewModel => {
-  const { draws, preparedHistory, historyRevision, isLoading, isError: isDrawsError, refetch: onRetryDraws } = useDraws();
-
-  const discoveryQuery = useQuery({
-    queryKey: ['analysis', 'discovery', 'v1', historyRevision, DISCOVERY_CONFIG],
-    queryFn: ({ signal }) => runDiscovery({
-      draws,
-      vectors: preparedHistory?.entries.map(({ descriptor }) => descriptor.features) ?? [],
-      config: DISCOVERY_CONFIG,
-    }, signal),
-    enabled: draws.length > 0 && preparedHistory !== null,
-    staleTime: Infinity,
-    gcTime: 30 * 60 * 1000,
-    retry: false,
-    networkMode: 'always',
-  });
-  const discovery = discoveryQuery.data ?? null;
+  const { discovery, isLoading, isDrawsError, onRetryDraws } = useDiscovery();
 
   const scatterSeriesByCluster = useMemo((): [string, ScatterPoint[]][] => {
     if (!discovery) return [];
@@ -55,14 +31,5 @@ export const useDiscoveryPage = (): DiscoveryPageViewModel => {
     return [...byCluster.entries()].sort(([a], [b]) => Number(a) - Number(b));
   }, [discovery]);
 
-  return {
-    isLoading: isLoading || (draws.length > 0 && discoveryQuery.isPending),
-    isDrawsError: isDrawsError || discoveryQuery.isError,
-    onRetryDraws: () => {
-      if (isDrawsError) onRetryDraws();
-      else if (draws.length > 0) void discoveryQuery.refetch();
-    },
-    discovery,
-    scatterSeriesByCluster,
-  };
+  return { isLoading, isDrawsError, onRetryDraws, discovery, scatterSeriesByCluster };
 };

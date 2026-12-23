@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountFixture as account, sessionResponse } from '../../../testing/authFixtures.ts';
 import { AuthClient, AuthenticationError, SessionChangedError, SessionExpiredError } from '../authClient.ts';
@@ -46,10 +47,36 @@ it('restores an existing cookie session with the current user and server deadlin
 
 it('keeps anonymous visitors anonymous without expiring or clearing public caches', async () => {
   const clear = vi.fn();
-  const client = makeClient(vi.fn().mockImplementation(async () => unauthorized()), clear);
+  const fetcher = vi.fn().mockImplementation(async () => new Response(null, { status: 204 }));
+  const client = makeClient(fetcher, clear);
   await client.reloadUser();
   expect(client.getSnapshot()).toMatchObject({ status: 'anonymous', user: null, logoutReason: null });
   expect(clear).not.toHaveBeenCalled();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+it('does not refresh when cookies disappeared before acquiring the session lock', async () => {
+  const clear = vi.fn();
+  const fetcher = vi.fn().mockImplementation(async (url: string) => url.endsWith('/auth/login')
+    ? sessionResponse() : new Response(null, { status: 204 }));
+  const client = makeClient(fetcher, clear);
+  await client.login(credentials);
+  expect(await client.refreshSession()).toBe(false);
+  expect(client.getSnapshot()).toMatchObject({ status: 'anonymous', user: null, logoutReason: 'expired', isRefreshing: false });
+  expect(clear).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/auth/login', '/api/auth/session']);
+});
+
+it('restores an expired cookie session through one refresh', async () => {
+  let refreshed = false;
+  const fetcher = vi.fn().mockImplementation(async (url: string) => {
+    if (url.endsWith('/auth/refresh')) { refreshed = true; return new Response(null, { status: 204 }); }
+    return refreshed ? sessionResponse() : unauthorized();
+  });
+  const client = makeClient(fetcher);
+  await client.reloadUser();
+  expect(client.getSnapshot()).toMatchObject({ status: 'authenticated', user: account });
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/auth/refresh'))).toHaveLength(1);
 });
 
 it('refreshes a restored cookie immediately when less than an hour remains', async () => {

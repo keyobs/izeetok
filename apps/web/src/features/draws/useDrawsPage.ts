@@ -3,10 +3,10 @@ import { useDraws } from '../../hooks/useDraws.ts';
 import { useEvaluatedGrid } from '../../providers/EvaluatedGridContext.tsx';
 import type { Draw } from '@izeetok/analysis/draw/Draw';
 import type { Grid } from '@izeetok/analysis/grid/Grid';
+import type { TemporalWindow } from '@izeetok/analysis/scoring/TemporalWindow';
+import { filterByWindow, latestDrawDate } from '@izeetok/analysis/scoring/TemporalWindow';
 import { buildGeometryDescriptor } from '@izeetok/analysis/geometry/GeometryDescriptor';
 import { computeGeometryDistance } from '@izeetok/analysis/geometry/GeometryDistance';
-
-const DEFAULT_LIMIT = 50;
 
 export interface DrawRow {
   draw: Draw;
@@ -51,8 +51,8 @@ export interface DrawsPageViewModel {
   onRetryDraws: () => void;
   hasData: boolean;
   rows: DrawRow[];
-  showAll: boolean;
-  toggleShowAll: () => void;
+  selectedWindow: TemporalWindow;
+  onSelectWindow: (window: TemporalWindow) => void;
   isHighlightOn: boolean;
   onToggleHighlight: () => void;
   isHighlightAvailable: boolean;
@@ -60,16 +60,18 @@ export interface DrawsPageViewModel {
 }
 
 export const useDrawsPage = (): DrawsPageViewModel => {
-  const [showAll, setShowAll] = useState(false);
+  const [selectedWindow, setSelectedWindow] = useState<TemporalWindow>(1);
   const [isHighlightOn, setIsHighlightOn] = useState(false);
 
   const { draws, isLoading, isError: isDrawsError, refetch: onRetryDraws } = useDraws();
   const { evaluatedGrid } = useEvaluatedGrid();
 
+  // Built on the whole history: a period's first draw keeps its distance to the one before.
+  const allRows = useMemo(() => buildRowsMostRecentFirst(draws), [draws]);
   const rows = useMemo(() => {
-    const allRows = buildRowsMostRecentFirst(draws);
-    return showAll ? allRows : allRows.slice(0, DEFAULT_LIMIT);
-  }, [draws, showAll]);
+    const inWindow = new Set(filterByWindow(draws, selectedWindow, latestDrawDate(draws)).map((draw) => draw.id));
+    return allRows.filter((row) => inWindow.has(row.draw.id));
+  }, [allRows, draws, selectedWindow]);
 
   return {
     isLoading,
@@ -77,8 +79,8 @@ export const useDrawsPage = (): DrawsPageViewModel => {
     onRetryDraws,
     hasData: draws.length > 0,
     rows,
-    showAll,
-    toggleShowAll: () => setShowAll((previous) => !previous),
+    selectedWindow,
+    onSelectWindow: setSelectedWindow,
     isHighlightOn,
     onToggleHighlight: () => setIsHighlightOn((previous) => !previous),
     isHighlightAvailable: Boolean(evaluatedGrid),

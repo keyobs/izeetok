@@ -28,6 +28,14 @@ analysis, regardless of who submitted them.
 A `Grid` a user explicitly chooses to keep in their personal collection. Testing
 a grid does not by itself save it or declare it played.
 
+**Favorite Grid**:
+A saved grid marked by its owner for personal reference. This mark has no
+effect on its analysis or theoretical probability.
+
+**Already Played Status**:
+A yes/no mark maintained by the owner of a saved grid. It does not record a
+draw date or freeze the numbers, and remains independent of a Declared Play.
+
 **Declared Play**:
 A user's declaration that they played a `Grid` for a draw date. This is neither
 an official result nor proof of a purchased ticket.

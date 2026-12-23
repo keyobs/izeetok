@@ -7,20 +7,20 @@ interface NumberChainProps {
   variant?: BubbleVariant;
 }
 
-/** Numbers as Bubbles linked by arrows labelled with the gap between them. */
+/** Numbers as Bubbles linked by lines labelled with, and stretched by, the gap between them. */
 const NumberChain = ({ numbers, variant = 'number' }: NumberChainProps) => (
   <div className={styles.chain}>
-    {numbers.map((value, index) => (
-      <span key={`${value}-${index}`} className={styles.step}>
-        {index > 0 && (
-          <span className={styles.arrow} aria-hidden="true">
-            <span className={styles.gapValue}>{value - numbers[index - 1]}</span>
-            <span className={styles.arrowLine}>→</span>
+    {numbers.flatMap((value, index) => {
+      const gap = index > 0 ? value - numbers[index - 1] : null;
+      return [
+        gap !== null && (
+          <span key={`gap-${value}`} className={styles.gap} style={{ flexGrow: gap }} data-testid="number-gap">
+            +{gap}
           </span>
-        )}
-        <Bubble value={value} variant={variant} />
-      </span>
-    ))}
+        ),
+        <Bubble key={value} value={value} variant={variant} />,
+      ];
+    })}
   </div>
 );
 

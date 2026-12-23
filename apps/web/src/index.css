@@ -18,6 +18,16 @@
   --danger: #f2707d;
   --danger-surface: rgba(242, 112, 125, 0.1);
 
+  /* Semantic tokens: components read these, a theme only redefines them. */
+  --action-primary: var(--accent-primary);
+  --action-on-primary: #0a0c11;
+  --action-focus: var(--accent-primary);
+  --state-valid: var(--accent-confidence);
+  --state-invalid: var(--danger);
+  --state-warning: var(--accent-originality);
+  /* A value changed but not submitted yet. */
+  --state-modified: var(--accent-primary);
+
   --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
@@ -89,8 +99,8 @@ body {
 }
 
 #root {
-  width: 1200px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 1880px;
   margin: 0 auto;
   min-height: 100svh;
   display: flex;
@@ -152,8 +162,14 @@ select {
 input:focus-visible,
 select:focus-visible,
 button:focus-visible {
-  outline: 2px solid var(--accent-primary);
+  outline: 2px solid var(--action-focus);
   outline-offset: 1px;
+}
+
+/* A clicked chart is not a control: keep its focus ring for the keyboard. */
+svg:focus:not(:focus-visible),
+svg :focus:not(:focus-visible) {
+  outline: none;
 }
 
 input:hover,
@@ -164,8 +180,8 @@ select:hover {
 button {
   font: inherit;
   font-weight: 600;
-  color: #0a0c11;
-  background: var(--accent-primary);
+  color: var(--action-on-primary);
+  background: var(--action-primary);
   border: none;
   border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-4);

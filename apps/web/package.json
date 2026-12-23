@@ -1,7 +1,7 @@
 {
   "name": "@izeetok/web",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "engines": {
     "node": "26.x"
@@ -28,10 +28,13 @@
     "@tanstack/react-query": "^5.101.4",
     "antd": "^6.7.2",
     "d3": "^7.9.0",
+    "i18next": "^27.2.11",
+    "install": "^0.13.0",
     "ml-kmeans": "^7.0.1",
     "ml-pca": "^4.1.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-i18next": "^18.0.3",
     "react-icons": "^5.7.0",
     "react-router": "^8.3.0",
     "recharts": "^3.10.1",
@@ -61,5 +64,10 @@
     "typescript": "~6.0.2",
     "vite": "^8.2.0",
     "vitest": "^4.1.10"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm"
+    }
   }
 }

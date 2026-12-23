@@ -1,29 +1,18 @@
 .chain {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.15rem;
 }
 
-.step {
-  display: flex;
-  align-items: center;
-}
-
-.arrow {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0 var(--space-2);
+.gap {
+  flex: 0 1 1rem;
+  // The line meets the middle of the bubbles; the label sits higher, where
+  // their curve leaves it more room.
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-strong);
   color: var(--text-muted);
-}
-
-.gapValue {
   font-family: var(--mono);
-  font-size: var(--text-xs);
-}
-
-.arrowLine {
-  font-size: 1.1rem;
-  line-height: 1;
+  font-size: 0.625rem;
+  line-height: 1rem;
+  text-align: center;
 }

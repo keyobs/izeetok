@@ -1,5 +1,5 @@
-import Skeleton from '../../components/skeleton/Skeleton.tsx';
 import styles from './GeometryPage.module.scss';
+import Skeleton from '../../components/skeleton/Skeleton.tsx';
 
 interface GeometrySkeletonProps {
   showHeading?: boolean;
@@ -7,15 +7,18 @@ interface GeometrySkeletonProps {
 
 const GeometrySkeleton = ({ showHeading = false }: GeometrySkeletonProps) => (
   <div className={styles.page} aria-busy="true" role="status" aria-label="Chargement de la géométrie" data-testid="geometry-skeleton">
-    {showHeading && <><h1>Géométrie</h1><Skeleton height={100} width="62ch" /></>}
-    {showHeading && <Skeleton height={100} />}
-    {[300, 300, 250].map((height, index) => (
-      <div className={styles.section} key={index} aria-hidden="true">
-        <Skeleton height={28} width="60%" />
-        <Skeleton height={64} />
-        <Skeleton height={height} />
-      </div>
-    ))}
+    {showHeading && <><h1>Géométrie</h1><Skeleton height={40} /></>}
+    <div className={styles.dashboard} aria-hidden="true">
+      {[0, 1].map((block) => (
+        <div className={styles.block} key={block}>
+          <Skeleton height={320} />
+          <div className={styles.pair}>
+            <Skeleton height={260} />
+            <Skeleton height={260} />
+          </div>
+        </div>
+      ))}
+    </div>
   </div>
 );
 

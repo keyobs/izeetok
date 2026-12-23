@@ -3,6 +3,25 @@ import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ context }) => { await mockAnalysisApi(context); });
 
+test('anonymous landing and reload each inspect the session once without refresh', async ({ context, page }) => {
+  const calls: string[] = [];
+  expect(await context.cookies()).toEqual([]);
+  await page.route('**/api/auth/**', async (route) => {
+    calls.push(new URL(route.request().url()).pathname);
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Se connecter', exact: true })).toBeVisible();
+  expect(calls).toEqual(['/api/auth/session']);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Se connecter', exact: true })).toBeVisible();
+  expect(calls).toEqual(['/api/auth/session', '/api/auth/session']);
+  await page.getByRole('link', { name: 'Se connecter', exact: true }).click();
+  await expect(page.getByRole('form', { name: 'Connexion', exact: true })).toBeVisible();
+  expect(calls).toHaveLength(2);
+  expect(await context.cookies()).toEqual([]);
+});
+
 test('landing → login: desktop columns, mobile switch and successful registration', async ({ page }) => {
   const account = { id: 'user-id', email: 'alice@example.test', name: null, isAdmin: false };
   await page.route('**/api/**', async (route) => {
