@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
-import { TbReplaceFilled } from 'react-icons/tb';
 import ErrorBoundary from '../components/errorBoundary/ErrorBoundary.tsx';
 import SummaryGrid from '../components/summaryGrid/SummaryGrid.tsx';
 import { useEvaluatedGrid } from '../providers/EvaluatedGridContext.tsx';
@@ -95,7 +94,7 @@ const AppLayout = () => {
         <SummaryGrid
           onSubmit={setEvaluatedGrid}
           submitLabel="Mettre à jour ma grille"
-          submitIcon={<TbReplaceFilled aria-hidden="true" />}
+          actionsVariant="icons"
           submitButtonTestId="global-grid-submit"
           grid={evaluatedGrid}
           collapseThreshold={navHeight}

@@ -65,6 +65,8 @@ export interface UseGridInputResult {
   handleStarClick: (index: number) => (event: MouseEvent<HTMLInputElement>) => void;
   handleStarKeyDown: (index: number) => (event: KeyboardEvent<HTMLInputElement>) => void;
   handleSubmit: () => void;
+  /** Puts initialGrid back in the fields, or empties them without one. */
+  handleRevert: () => void;
   handleFormKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 }
 
@@ -116,6 +118,13 @@ export const useGridInput = ({ onSubmit, initialGrid = null }: UseGridInputParam
     } catch {
       setError('Grille invalide : 5 numéros distincts entre 1 et 50, 2 étoiles distinctes entre 1 et 12.');
     }
+  };
+
+  const handleRevert = () => {
+    setEditing(null);
+    setError(null);
+    setNumberValues(initialGrid ? initialGrid.numbers.map(String) : EMPTY_NUMBERS);
+    setStarValues(initialGrid ? initialGrid.stars.map(String) : EMPTY_STARS);
   };
 
   // Lottery-ball-style entry: plain digit typing, auto-advance once a field
@@ -214,6 +223,7 @@ export const useGridInput = ({ onSubmit, initialGrid = null }: UseGridInputParam
     handleStarClick: starHandlers.onClick,
     handleStarKeyDown: starHandlers.onKeyDown,
     handleSubmit,
+    handleRevert,
     handleFormKeyDown,
   };
 };

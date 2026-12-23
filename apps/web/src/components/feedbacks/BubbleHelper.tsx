@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import Tooltip from '@mui/material/Tooltip';
 import { RiQuestionLine } from 'react-icons/ri';
+import { TOOLTIP_SLOT_PROPS } from './tooltipSlotProps.ts';
 
 interface BubbleHelperProps {
   content: ReactNode;
@@ -23,14 +24,7 @@ const BubbleHelper = ({ content, label, children, className, testId }: BubbleHel
       open={open}
       onOpen={() => setOpen(true)}
       onClose={() => setOpen(false)}
-      slotProps={{
-        tooltip: { sx: {
-          bgcolor: 'var(--surface-raised)', color: 'var(--text)',
-          border: '1px solid var(--border-strong)', maxWidth: 360,
-          fontFamily: 'inherit', fontSize: '0.8125rem', lineHeight: 1.6, padding: '12px 16px',
-        } },
-        arrow: { sx: { color: 'var(--surface-raised)' } },
-      }}
+      slotProps={TOOLTIP_SLOT_PROPS}
     >
       <button
         type="button"

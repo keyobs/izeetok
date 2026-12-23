@@ -4,12 +4,14 @@ import type { Grid } from '@izeetok/analysis/grid/Grid';
 import { gridSchema } from '@izeetok/analysis/grid/Grid';
 import { useGridInput } from './useGridInput.ts';
 import GridInput from './GridInput.tsx';
+import GridFormActions from './GridFormActions.tsx';
 
 interface GridFormProps {
   onSubmit: (grid: Grid) => void;
+  // Names the update action: its text, or its tooltip as an icon.
   submitLabel: string;
-  // Replaces the visible label, which then names the button.
-  submitIcon?: ReactNode;
+  // icons: revert, save and update as square icons; text (default): save and a labelled update.
+  actionsVariant?: 'icons' | 'text';
   submitButtonTestId?: string;
   initialGrid?: Grid | null;
   // Paints fields in the "modified" state: those that differ from initialGrid
@@ -21,7 +23,7 @@ interface GridFormProps {
 const GridForm = ({
   onSubmit,
   submitLabel,
-  submitIcon,
+  actionsVariant = 'text',
   submitButtonTestId = 'evaluate-button',
   initialGrid = null,
   markModified,
@@ -49,6 +51,7 @@ const GridForm = ({
     handleStarClick,
     handleStarKeyDown,
     handleSubmit,
+    handleRevert,
     handleFormKeyDown,
   } = useGridInput({ onSubmit, initialGrid });
   // Order does not matter: the same values make the same grid.
@@ -110,20 +113,16 @@ const GridForm = ({
             />
           ))}
         </fieldset>
-        <div className={submitIcon ? `${styles.actions} ${styles.iconActions}` : styles.actions} data-testid="grid-form-actions">
-          {renderStarsAction && <div className={styles.starsAction} onKeyDown={(event) => { if (event.key === 'Enter') event.stopPropagation(); }}>{renderStarsAction(parsed?.success ? parsed.data : null)}</div>}
-          <button
-            ref={submitButtonRef}
-            type="button"
-            onClick={handleSubmit}
-            aria-label={submitIcon ? submitLabel : undefined}
-            title={submitIcon ? submitLabel : undefined}
-            data-modified={isModified}
-            data-testid={submitButtonTestId}
-          >
-            {submitIcon ?? submitLabel}
-          </button>
-        </div>
+        <GridFormActions
+          variant={actionsVariant}
+          submitLabel={submitLabel}
+          submitButtonTestId={submitButtonTestId}
+          submitButtonRef={submitButtonRef}
+          onSubmit={handleSubmit}
+          onRevert={handleRevert}
+          isModified={isModified}
+          saveAction={renderStarsAction?.(parsed?.success ? parsed.data : null)}
+        />
       </div>
 
       {error && (

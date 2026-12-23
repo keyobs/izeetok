@@ -17,13 +17,13 @@ interface SummaryGridProps {
   grid: Grid | null;
   onSubmit: (grid: Grid) => void;
   submitLabel: string;
-  submitIcon?: ReactNode;
+  actionsVariant?: 'icons' | 'text';
   submitButtonTestId?: string;
   renderStarsAction?: (grid: Grid | null) => ReactNode;
   collapseThreshold?: number;
 }
 
-const SummaryGrid = ({ grid, onSubmit, submitLabel, submitIcon, submitButtonTestId, renderStarsAction, collapseThreshold = 0 }: SummaryGridProps) => {
+const SummaryGrid = ({ grid, onSubmit, submitLabel, actionsVariant, submitButtonTestId, renderStarsAction, collapseThreshold = 0 }: SummaryGridProps) => {
   const { scores, exactMatch, earliestDrawDate, isHistoryLoading, isDrawsError, onRetryDraws } = useGridStatistics(grid);
   const { family, isFamilyLoading } = useGridFamily(grid);
   const gridKey = grid ? `${grid.numbers.join('-')}:${grid.stars.join('-')}` : 'empty';
@@ -41,7 +41,7 @@ const SummaryGrid = ({ grid, onSubmit, submitLabel, submitIcon, submitButtonTest
 
   return (
     <div className={styles.summary} data-inline={isInline} data-testid="summary-grid">
-      <GridForm onSubmit={onSubmit} submitLabel={submitLabel} submitIcon={submitIcon} submitButtonTestId={submitButtonTestId} initialGrid={grid} markModified="changes" renderStarsAction={renderStarsAction} />
+      <GridForm onSubmit={onSubmit} submitLabel={submitLabel} actionsVariant={actionsVariant} submitButtonTestId={submitButtonTestId} initialGrid={grid} markModified="changes" renderStarsAction={renderStarsAction} />
       <div className={styles.metrics}>
         <div id={metricsId} ref={panelRef} className={styles.metricsPanel} data-open={isOpen} inert={!isOpen} aria-hidden={!isOpen} data-testid="grid-metrics-panel">
           <div className={styles.metricsContent}>

@@ -196,10 +196,13 @@ test('clover adds and removes the current GridForm selection and stays synchroni
   const position = await clover.evaluate((button) => {
     const box = button.getBoundingClientRect();
     const stars = document.querySelector('[data-testid="star-input-1"]')!.closest('fieldset')!.getBoundingClientRect();
+    const revert = document.querySelector('[data-testid="grid-form-revert"]')!.getBoundingClientRect();
     const submit = document.querySelector('[data-testid="global-grid-submit"]')!.getBoundingClientRect();
-    return { afterStars: box.x > stars.right, aboveSubmit: box.bottom <= submit.y && box.x === submit.x };
+    // revert | save
+    // update |
+    return { afterStars: revert.x > stars.right, besideRevert: box.y === revert.y && box.x > revert.right, updateBelowRevert: submit.x === revert.x && submit.y >= revert.bottom };
   });
-  expect(position).toEqual({ afterStars: true, aboveSubmit: true });
+  expect(position).toEqual({ afterStars: true, besideRevert: true, updateBelowRevert: true });
   await clover.click();
   await expect(clover).toHaveAttribute('aria-pressed', 'true');
   expect(additions).toBe(1);

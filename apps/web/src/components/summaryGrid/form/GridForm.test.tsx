@@ -75,7 +75,7 @@ describe('GridForm', () => {
 
   it('marks an icon submit as modified only while the fields differ from initialGrid', async () => {
     const user = userEvent.setup();
-    render(<GridForm onSubmit={vi.fn()} submitLabel="Mettre à jour" submitIcon={<svg />} initialGrid={{ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }} />);
+    render(<GridForm onSubmit={vi.fn()} submitLabel="Mettre à jour" actionsVariant="icons" initialGrid={{ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }} />);
     const button = screen.getByRole('button', { name: 'Mettre à jour' });
 
     expect(button).toHaveAttribute('data-modified', 'false');
@@ -100,5 +100,24 @@ describe('GridForm', () => {
 
     rerender(<GridForm onSubmit={vi.fn()} submitLabel="Mettre à jour" initialGrid={{ ...initialGrid, numbers: [3, 8, 19, 31, 42] }} markModified="changes" />);
     expect(isMarked()).toEqual([false, false, false, false, false]);
+  });
+
+  it('reverts the fields to initialGrid, only once they differ from it', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<GridForm onSubmit={onSubmit} submitLabel="Mettre à jour" actionsVariant="icons" initialGrid={{ numbers: [3, 7, 19, 31, 42], stars: [2, 9] }} />);
+    const revert = screen.getByRole('button', { name: 'Rétablir la grille' });
+
+    expect(revert).toBeDisabled();
+    await user.clear(screen.getByTestId('number-input-0'));
+    await user.type(screen.getByTestId('number-input-0'), '4');
+    await user.click(screen.getByTestId('star-input-0'));
+    expect(revert).toBeEnabled();
+
+    await user.click(revert);
+    expect(screen.getByTestId('number-input-0')).toHaveValue('3');
+    expect(revert).toBeDisabled();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Mettre à jour' })).toHaveFocus();
   });
 });
