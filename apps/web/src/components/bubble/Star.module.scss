@@ -8,9 +8,10 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: color-mix(in srgb, var(--accent-originality) 12%, var(--surface));
-  stroke: var(--accent-originality);
-  stroke-width: 1px;
+  // Overridable, e.g. by a form field's state.
+  fill: var(--star-fill, color-mix(in srgb, var(--accent-originality) 12%, var(--surface)));
+  stroke: var(--star-stroke, var(--accent-originality));
+  stroke-width: var(--star-stroke-width, 1px);
   stroke-linejoin: round;
 
   polygon {
