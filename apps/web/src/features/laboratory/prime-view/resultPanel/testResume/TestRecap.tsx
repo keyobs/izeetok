@@ -2,7 +2,7 @@ import styles from './TestRecap.module.scss';
 import type { CurrentTestParams } from '../../../core/currentTest.ts';
 import { RULE_KINDS } from '../../../core/strategyFormRules.ts';
 import { describeRules } from './describeRules.ts';
-import { windowLabel } from '../../../core/windowLabel.ts';
+import { periodLabel } from '@components/periodSelector/periodLabel.ts';
 
 interface TestRecapProps {
   params: CurrentTestParams;
@@ -59,7 +59,7 @@ const TestRecap = ({ params }: TestRecapProps) => {
         </h3>
         <dl className={styles.settings} data-testid="recap-settings">
           <dt>Périodes</dt>
-          <dd>{params.windows.map(windowLabel).join(', ') || 'Aucune'}</dd>
+          <dd>{params.windows.map(periodLabel).join(', ') || 'Aucune'}</dd>
           <dt>Découpage</dt>
           <dd>
             {params.trainPercent} / {params.validationPercent} / {testPercent} %

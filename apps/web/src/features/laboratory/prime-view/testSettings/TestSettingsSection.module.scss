@@ -5,35 +5,6 @@
   gap: 10px var(--space-4);
 }
 
-.windowChips {
-  display: flex;
-  flex: 1 1 480px;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.windowChip {
-  flex: 1;
-  height: 36px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: 999px;
-  background: var(--border);
-  color: var(--text-muted);
-  font: 600 var(--text-sm) var(--sans);
-  cursor: pointer;
-
-  &[aria-checked='true'] {
-    background: var(--accent-temporal);
-    color: var(--bg);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-temporal);
-    outline-offset: 2px;
-  }
-}
-
 // History split and Monte Carlo side by side, 50% each.
 .testSettings {
   display: grid;

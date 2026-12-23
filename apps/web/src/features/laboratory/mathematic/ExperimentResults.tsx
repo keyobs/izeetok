@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Experiment } from '../core/runExperiment.ts';
 import { buildHistogram } from './buildHistogram.ts';
-import { windowLabel } from '../core/windowLabel.ts';
+import { periodLabel } from '@components/periodSelector/periodLabel.ts';
 import styles from './ExperimentResults.module.scss';
 
 interface ExperimentResultsProps {
@@ -95,7 +95,7 @@ const ExperimentResults = ({ experiment, onExport }: ExperimentResultsProps) => 
             <tbody>
               {experiment.windowComparisons.map((comparison) => (
                 <tr key={String(comparison.window)}>
-                  <td>{windowLabel(comparison.window)}</td>
+                  <td>{periodLabel(comparison.window)}</td>
                   <td>{comparison.metrics.meanMatchedNumbers.toFixed(2)}</td>
                 </tr>
               ))}

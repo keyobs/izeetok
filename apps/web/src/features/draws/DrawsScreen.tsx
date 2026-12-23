@@ -1,6 +1,7 @@
-import DataLoadError from '../../components/dataLoadError/DataLoadError.tsx';
-import type { DrawsPageViewModel } from './useDrawsPage.ts';
 import styles from './DrawsPage.module.scss';
+import type { DrawsPageViewModel } from './useDrawsPage.ts';
+import DataLoadError from '@components/dataLoadError/DataLoadError.tsx';
+import PeriodSelector from '@components/periodSelector/PeriodSelector.tsx';
 
 const highlightedCell = (values: readonly number[], highlightValues: readonly number[] | undefined) => (
   <div className={styles.badgeRow}>
@@ -21,8 +22,8 @@ const DrawsScreen = ({
   onRetryDraws,
   hasData,
   rows,
-  showAll,
-  toggleShowAll,
+  selectedWindow,
+  onSelectWindow,
   isHighlightOn,
   onToggleHighlight,
   isHighlightAvailable,
@@ -36,11 +37,9 @@ const DrawsScreen = ({
 
     {hasData && (
       <>
-        <p className={styles.toolbar}>
-          {showAll ? `Historique complet (${rows.length} tirages)` : `${rows.length} derniers tirages`}
-          <button type="button" onClick={toggleShowAll} data-testid="toggle-history">
-            {showAll ? 'Voir les derniers tirages' : "Voir tout l'historique"}
-          </button>
+        <div className={styles.toolbar}>
+          <PeriodSelector selected={selectedWindow} onSelect={onSelectWindow} ariaLabel="Période affichée" />
+          <span aria-live="polite" data-testid="draws-count">{rows.length} {rows.length > 1 ? 'tirages' : 'tirage'}</span>
           <button
             type="button"
             className={styles.highlightToggle}
@@ -52,7 +51,7 @@ const DrawsScreen = ({
           >
             {isHighlightOn ? 'Masquer mes numéros' : 'Identifier mes numéros'}
           </button>
-        </p>
+        </div>
         <div className={styles.tableWrapper}>
           <table className={styles.table} data-testid="draws-table">
             <thead>

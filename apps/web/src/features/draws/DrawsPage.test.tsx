@@ -2,10 +2,14 @@ import { createAnalysisFetch } from '../../testing/analysisApiFixture.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
 import { renderWithProviders } from '../../testing/renderWithProviders.tsx';
 import DrawsPage from './DrawsPage.tsx';
 
 const STORAGE_KEY = 'izeetok:evaluated-grid';
+const draw = (id: string, date: string): Draw => ({ id, date, numbers: [3, 7, 19, 31, 42], stars: [2, 9], source: 'manual' });
+// Two draws in the last year, one older.
+const SPREAD_DRAWS = [draw('c', '2026-12-08'), draw('b', '2026-06-02'), draw('a', '2022-12-09')];
 
 describe('DrawsPage', () => {
   afterEach(() => {
@@ -13,13 +17,21 @@ describe('DrawsPage', () => {
     localStorage.clear();
   });
 
-  it('renders without crashing and lists the latest draws once loaded', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+  it('lists the draws of the chosen period, the last year by default', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch(SPREAD_DRAWS));
+    const user = userEvent.setup();
 
     renderWithProviders(<DrawsPage />);
 
     expect(screen.getByRole('heading', { name: 'Tirages' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByTestId('draw-row')).toHaveLength(50));
+    await waitFor(() => expect(screen.getByTestId('window-toggle-1')).toHaveAttribute('aria-checked', 'true'));
+    await waitFor(() => expect(screen.getAllByTestId('draw-row')).toHaveLength(2));
+    expect(screen.getByTestId('draws-count')).toHaveTextContent('2 tirages');
+
+    await user.click(screen.getByTestId('window-toggle-all'));
+
+    expect(screen.getAllByTestId('draw-row')).toHaveLength(3);
+    expect(screen.getByTestId('draws-count')).toHaveTextContent('3 tirages');
   });
 
   it('disables the highlight toggle when no grid has been evaluated yet', async () => {

@@ -1,12 +1,11 @@
 import fields from '../shared/fields.module.scss';
 import styles from './TestSettingsSection.module.scss';
 import Slider from '@mui/material/Slider';
-import { TEMPORAL_WINDOWS } from '@izeetok/analysis/scoring/TemporalWindow';
 import type { TemporalWindow } from '@izeetok/analysis/scoring/TemporalWindow';
 import { parseClampedInt } from '../../core/strategyFormRules.ts';
-import { windowLabel } from '../../core/windowLabel.ts';
 import { MONTE_CARLO_MAX, MONTE_CARLO_MIN, PERCENT_MAX, PERCENT_MIN } from '../../useLaboratoryPage.ts';
 import BubbleHelper from '../../../../components/feedbacks/BubbleHelper.tsx';
+import PeriodSelector from '@components/periodSelector/PeriodSelector.tsx';
 import LabSection from '../shared/LabSection.tsx';
 
 interface TestSettingsSectionProps {
@@ -66,21 +65,7 @@ const TestSettingsSection = ({
             content="Les statistiques des règles sont calculées sur cette période."
           />
         </span>
-        <div className={styles.windowChips} role="radiogroup" aria-labelledby="windows-label">
-          {TEMPORAL_WINDOWS.map((window) => (
-            <button
-              key={String(window)}
-              type="button"
-              className={styles.windowChip}
-              role="radio"
-              aria-checked={selectedWindow === window}
-              onClick={() => onSelectWindow(window)}
-              data-testid={`window-toggle-${window}`}
-            >
-              {windowLabel(window)}
-            </button>
-          ))}
-        </div>
+        <PeriodSelector selected={selectedWindow} onSelect={onSelectWindow} ariaLabelledBy="windows-label" />
       </div>
 
       <div className={styles.testSettings}>

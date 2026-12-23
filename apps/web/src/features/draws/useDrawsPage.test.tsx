@@ -3,10 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import type { Draw } from '@izeetok/analysis/draw/Draw';
 import EvaluatedGridProvider from '../../providers/EvaluatedGridProvider.tsx';
 import { useDrawsPage } from './useDrawsPage.ts';
 
 const STORAGE_KEY = 'izeetok:evaluated-grid';
+const draw = (id: string, date: string): Draw => ({ id, date, numbers: [3, 7, 19, 31, 42], stars: [2, 9], source: 'manual' });
+// Two draws in the last year, one older.
+const SPREAD_DRAWS = [draw('c', '2026-12-08'), draw('b', '2026-06-02'), draw('a', '2022-12-09')];
 
 const wrapper = ({ children }: { children: ReactNode }) => {
   const queryClient = new QueryClient();
@@ -23,21 +27,23 @@ describe('useDrawsPage', () => {
     localStorage.clear();
   });
 
-  it('defaults to the 50 most recent draws, toggling to the full history', async () => {
-    vi.stubGlobal('fetch', createAnalysisFetch());
+  it('shows the last year by default, the whole history on demand', async () => {
+    vi.stubGlobal('fetch', createAnalysisFetch(SPREAD_DRAWS));
 
     const { result } = renderHook(() => useDrawsPage(), { wrapper });
 
     await waitFor(() => expect(result.current.hasData).toBe(true));
-    expect(result.current.rows).toHaveLength(50);
-    expect(result.current.showAll).toBe(false);
+    expect(result.current.selectedWindow).toBe(1);
+    const lastYear = result.current.rows;
+    expect(lastYear.map((row) => row.draw.id)).toEqual(['c', 'b']);
 
     act(() => {
-      result.current.toggleShowAll();
+      result.current.onSelectWindow('all');
     });
 
-    await waitFor(() => expect(result.current.showAll).toBe(true));
-    expect(result.current.rows.length).toBeGreaterThan(50);
+    expect(result.current.rows.map((row) => row.draw.id)).toEqual(['c', 'b', 'a']);
+    // Built on the whole history either way: the same distances.
+    expect(result.current.rows.slice(0, 2)).toEqual(lastYear);
   });
 
   it('disables highlighting when no grid has been evaluated yet', async () => {
