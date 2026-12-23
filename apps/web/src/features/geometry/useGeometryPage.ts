@@ -30,6 +30,8 @@ export interface GeometryPageViewModel {
   source: ReferenceSource;
   onSourceChange: (source: ReferenceSource) => void;
   isEvaluatedSourceAvailable: boolean;
+  /** The grid last analysed in free entry, null until then. */
+  customGrid: Grid | null;
   onCustomGridSubmit: (grid: Grid) => void;
   selectedWindow: TemporalWindow;
   onSelectWindow: (window: TemporalWindow) => void;
@@ -48,7 +50,7 @@ export const useGeometryPage = (): GeometryPageViewModel => {
 
   const [source, setSource] = useState<ReferenceSource>(evaluatedGrid ? 'evaluated' : 'latest');
   const [customGrid, setCustomGrid] = useState<Grid | null>(null);
-  const [selectedWindow, setSelectedWindow] = useState<TemporalWindow>('all');
+  const [selectedWindow, setSelectedWindow] = useState<TemporalWindow>(1);
 
   const latestEntry = preparedHistory?.latestFirst[0];
   const referenceGrid = source === 'latest' ? latestEntry?.descriptor.grid ?? null
@@ -93,6 +95,7 @@ export const useGeometryPage = (): GeometryPageViewModel => {
     source,
     onSourceChange: setSource,
     isEvaluatedSourceAvailable: Boolean(evaluatedGrid),
+    customGrid,
     onCustomGridSubmit: setCustomGrid,
     selectedWindow,
     onSelectWindow: setSelectedWindow,

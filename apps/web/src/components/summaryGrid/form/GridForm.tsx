@@ -12,8 +12,9 @@ interface GridFormProps {
   submitIcon?: ReactNode;
   submitButtonTestId?: string;
   initialGrid?: Grid | null;
-  // Shows which fields differ from initialGrid until the grid is submitted.
-  markModified?: boolean;
+  // Paints fields in the "modified" state: those that differ from initialGrid
+  // until it holds them ('changes'), or every entered value ('values').
+  markModified?: 'changes' | 'values';
   renderStarsAction?: (grid: Grid | null) => ReactNode;
 }
 
@@ -23,7 +24,7 @@ const GridForm = ({
   submitIcon,
   submitButtonTestId = 'evaluate-button',
   initialGrid = null,
-  markModified = false,
+  markModified,
   renderStarsAction,
 }: GridFormProps) => {
   const {
@@ -55,8 +56,11 @@ const GridForm = ({
     .map((values) => values.map(String).filter(Boolean).sort().join('-')).join(':');
   const isModified = gridKey(numberInputs, starInputs) !== (initialGrid ? gridKey(initialGrid.numbers, initialGrid.stars) : ':');
   // A field is changed when its value is not in initialGrid, wherever it sits.
-  const fieldModified = (value: string, initialValues: readonly number[] | undefined) =>
-    markModified && (initialValues === undefined ? value !== '' : value === '' || !initialValues.includes(Number(value)));
+  const fieldModified = (value: string, initialValues: readonly number[] | undefined) => {
+    if (markModified === 'values') return value !== '';
+    if (markModified !== 'changes') return false;
+    return initialValues === undefined ? value !== '' : value === '' || !initialValues.includes(Number(value));
+  };
   const parsed = renderStarsAction ? gridSchema.safeParse({ numbers: numberInputs.map(Number), stars: starInputs.map(Number) }) : null;
 
   return (

@@ -1,7 +1,7 @@
 import styles from './GeometryPage.module.scss';
 import type { GeometryPageViewModel } from './useGeometryPage.ts';
-import DataLoadError from '../../components/dataLoadError/DataLoadError.tsx';
-import GridForm from '../../components/summaryGrid/form/GridForm.tsx';
+import DataLoadError from '@components/dataLoadError/DataLoadError.tsx';
+import GridForm from '@components/summaryGrid/form/GridForm.tsx';
 import GridCollectionToggle from '../myGrids/GridCollectionToggle.tsx';
 import GeometryHeader from './header/GeometryHeader.tsx';
 import GeometrySkeleton from './GeometrySkeleton.tsx';
@@ -12,10 +12,8 @@ import GridSituation from './situation/GridSituation.tsx';
 import GapMap from './shape/GapMap.tsx';
 import NearestNeighbors from './shape/NearestNeighbors.tsx';
 
-// Dashboard in two blocks: the period's draws as charts, then the reference
-// grid placed among them.
 const GeometryScreen = (viewModel: GeometryPageViewModel) => {
-  const { isLoading, isDrawsError, onRetryDraws, hasEntries, source, onCustomGridSubmit, referencePoint } = viewModel;
+  const { isLoading, isDrawsError, onRetryDraws, hasEntries, source, customGrid, onCustomGridSubmit, referencePoint } = viewModel;
   const isReady = !isLoading && !isDrawsError;
 
   return (
@@ -27,6 +25,10 @@ const GeometryScreen = (viewModel: GeometryPageViewModel) => {
           onSubmit={onCustomGridSubmit}
           submitLabel="Analyser cette grille"
           submitButtonTestId="custom-grid-submit"
+          // Kept in the "modified" colour, even once analysed: this grid is
+          // not the reference grid of the band above.
+          initialGrid={customGrid}
+          markModified="values"
           renderStarsAction={(grid) => <GridCollectionToggle grid={grid} />}
         />
       )}
@@ -34,6 +36,7 @@ const GeometryScreen = (viewModel: GeometryPageViewModel) => {
       {isDrawsError && <DataLoadError onRetry={onRetryDraws} message="Impossible de charger ou de calculer la géométrie." />}
       {isLoading && <GeometrySkeleton />}
       {isReady && !hasEntries && <p role="status" data-testid="geometry-empty">Aucun tirage disponible.</p>}
+      
       {isReady && hasEntries && (
         <div className={styles.dashboard}>
           <section className={styles.block} aria-labelledby="geometry-charts">

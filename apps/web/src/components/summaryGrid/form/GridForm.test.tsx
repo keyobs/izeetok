@@ -90,7 +90,7 @@ describe('GridForm', () => {
   it('marks only the fields whose value is not in initialGrid, until it holds them', async () => {
     const user = userEvent.setup();
     const initialGrid: Grid = { numbers: [3, 7, 19, 31, 42], stars: [2, 9] };
-    const { rerender } = render(<GridForm onSubmit={vi.fn()} submitLabel="Mettre à jour" initialGrid={initialGrid} markModified />);
+    const { rerender } = render(<GridForm onSubmit={vi.fn()} submitLabel="Mettre à jour" initialGrid={initialGrid} markModified="changes" />);
     const isMarked = () => Array.from({ length: 5 }, (_, index) => screen.getByTestId(`number-input-${index}`).className.includes('inputModified'));
 
     await user.clear(screen.getByTestId('number-input-1'));
@@ -98,7 +98,7 @@ describe('GridForm', () => {
     await user.click(screen.getByTestId('star-input-0'));
     expect(isMarked()).toEqual([false, true, false, false, false]);
 
-    rerender(<GridForm onSubmit={vi.fn()} submitLabel="Mettre à jour" initialGrid={{ ...initialGrid, numbers: [3, 8, 19, 31, 42] }} markModified />);
+    rerender(<GridForm onSubmit={vi.fn()} submitLabel="Mettre à jour" initialGrid={{ ...initialGrid, numbers: [3, 8, 19, 31, 42] }} markModified="changes" />);
     expect(isMarked()).toEqual([false, false, false, false, false]);
   });
 });

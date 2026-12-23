@@ -71,7 +71,10 @@ describe('GeometryPage', () => {
     for (const [index, value] of stars.entries()) {
       await user.type(screen.getByTestId(`star-input-${index}`), String(value));
     }
+    const isMarked = () => screen.getByTestId('number-input-0').className.includes('inputModified');
+    expect(isMarked()).toBe(true);
     await user.click(screen.getByTestId('custom-grid-submit'));
+    expect(isMarked()).toBe(true);
 
     const banner = await screen.findByTestId('grid-situation');
     for (const value of [...numbers, ...stars]) {
@@ -87,15 +90,16 @@ describe('GeometryPage', () => {
 
     renderWithProviders(<GeometryPage />);
 
-    await waitFor(() => expect(screen.getByTestId('geometry-period')).toHaveTextContent('2 tirages · 09/12/2022 → 08/12/2026'));
-    expect(screen.getByTestId('window-toggle-all')).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByTestId('situation-number-7')).toHaveTextContent('50,0 %1 tiragedern. 08/12/2026');
-
-    await user.click(screen.getByTestId('window-toggle-3'));
-
-    expect(screen.getByTestId('geometry-period')).toHaveTextContent('1 tirage · 08/12/2026 → 08/12/2026');
+    // One year by default: the 2022 draw is left out.
+    await waitFor(() => expect(screen.getByTestId('geometry-period')).toHaveTextContent('1 tirage · 08/12/2026 → 08/12/2026'));
+    expect(screen.getByTestId('window-toggle-1')).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByTestId('situation-number-7')).toHaveTextContent('100,0 %1 tirage');
     expect(screen.queryAllByTestId('neighbor-row')).toHaveLength(0);
+
+    await user.click(screen.getByTestId('window-toggle-all'));
+
+    expect(screen.getByTestId('geometry-period')).toHaveTextContent('2 tirages · 09/12/2022 → 08/12/2026');
+    expect(screen.getByTestId('situation-number-7')).toHaveTextContent('50,0 %1 tiragedern. 08/12/2026');
   });
 
   it('opens a chart in a dialog and closes it', async () => {

@@ -41,7 +41,7 @@ const SummaryGrid = ({ grid, onSubmit, submitLabel, submitIcon, submitButtonTest
 
   return (
     <div className={styles.summary} data-inline={isInline} data-testid="summary-grid">
-      <GridForm onSubmit={onSubmit} submitLabel={submitLabel} submitIcon={submitIcon} submitButtonTestId={submitButtonTestId} initialGrid={grid} markModified renderStarsAction={renderStarsAction} />
+      <GridForm onSubmit={onSubmit} submitLabel={submitLabel} submitIcon={submitIcon} submitButtonTestId={submitButtonTestId} initialGrid={grid} markModified="changes" renderStarsAction={renderStarsAction} />
       <div className={styles.metrics}>
         <div id={metricsId} ref={panelRef} className={styles.metricsPanel} data-open={isOpen} inert={!isOpen} aria-hidden={!isOpen} data-testid="grid-metrics-panel">
           <div className={styles.metricsContent}>
