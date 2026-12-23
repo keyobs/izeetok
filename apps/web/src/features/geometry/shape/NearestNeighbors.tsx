@@ -18,9 +18,9 @@ const NearestNeighbors = ({ neighbors }: NearestNeighborsProps) => (
             <span className={styles.neighborDate}>{formatDate(item.date)}</span>
             <div className={styles.neighborGrid}>
               <div className={styles.neighborValues}>
-                {item.numbers.map((value) => <Bubble key={value} value={value} size="small" />)}
+                {item.numbers.map((value) => <Bubble key={value} value={value} size="fluid" />)}
                 <span className={styles.neighborStars}>
-                  {item.stars.map((value) => <Star key={value} value={value} size="small" />)}
+                  {item.stars.map((value) => <Star key={value} value={value} size="fluid" />)}
                 </span>
               </div>
               <div

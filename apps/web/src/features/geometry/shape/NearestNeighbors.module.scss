@@ -1,7 +1,11 @@
 .neighborList {
+  // Six 4px gaps and the 8px before the stars sit between the seven values.
+  --bubble-size: min(2.75rem, (100cqi - 4.75rem - 0.625rem - 32px) / 7);
+
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 1.55rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -29,11 +33,11 @@
 .neighborValues,
 .neighborStars {
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 
 .neighborStars {
-  margin-left: 0.375rem;
+  margin-left: 0.5rem;
 }
 
 .neighborProximity {

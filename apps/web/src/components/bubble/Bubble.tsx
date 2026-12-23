@@ -2,7 +2,8 @@ import styles from './Bubble.module.scss';
 import shared from './shared.module.scss';
 
 export type BubbleVariant = 'number' | 'star' | 'highlight';
-export type BubbleSize = 'small' | 'medium';
+// fluid: sized by the --bubble-size its container sets.
+export type BubbleSize = 'small' | 'medium' | 'fluid';
 
 interface BubbleProps {
   value: number;
